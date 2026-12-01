@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JMax · Employee Interface</title>
+<!--
+  JMax Employee Interface (screens and mockups, working draft). Same skeleton as the Agent-First, RAG and Prep & Bulk decks:
+  1. THEME TOKENS  2. ENGINE CSS  3. COMPONENT CSS (+ jmax-ui mockup additions)  4. SLIDES  5. ENGINE JS  6. STARMAP
+  Keys: arrows / space / click. ?check = QA report. #N = slide N.
+-->
+<style>
+/* ============ 1. THEME TOKENS ============ */
+:root{
+  /* jmax-ui accents: owner/Bert's #1258b9, Rudd's #985027, Papa Leoni's #356344, Bulk purple; lifted for dark bg */
+  --blue:#5B97EE; --blue-deep:#1258b9; --blue-soft:rgba(91,151,238,.14);
+  --brown:#D08A57; --brown-soft:rgba(208,138,87,.14);
+  --green:#68B583; --green-soft:rgba(104,181,131,.14);
+  --purple:#A88EF3; --purple-soft:rgba(168,142,243,.14);
+  --red:#F07A7A;
+  --bg:#0A0E16; --bg-2:#0E1420; --surface:#131A28; --surface-2:#1A2335; --line:#27324A; --line-2:#34415E;
+  --text:#EAF0F8; --muted:#A3AEC3; --dim:#7F8BA3;
+  --font:"Inter","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --W:1920px; --H:1080px;
+}
+/* ============ 2. ENGINE CSS ============ */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05070B;color:var(--text);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:var(--W);height:var(--H);flex:none;transform-origin:center center;background:var(--bg);overflow:hidden;box-shadow:0 0 80px rgba(0,0,0,.6)}
+.slide{position:absolute;inset:0;padding:88px 120px 110px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .35s ease;
+  background:radial-gradient(1200px 700px at 100% 0%,rgba(18,88,185,.16),transparent 60%),var(--bg)}
+.slide.active{opacity:1;visibility:visible}
+.slide > h2 + *{margin-top:auto!important}.slide > :last-child{margin-bottom:auto}
+.s-title > :last-child{margin-bottom:0}
+#chrome{position:absolute;left:0;right:0;bottom:0;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 120px;z-index:5;pointer-events:none}
+#chrome .brand{font-size:20px;color:var(--dim);letter-spacing:.06em;font-weight:600}
+#chrome .brand b{color:var(--blue);font-weight:700}
+#counter{font:600 22px var(--mono);color:var(--muted)}
+#counter span{color:var(--text)}
+#progress{position:absolute;left:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--blue),var(--purple));z-index:6;transition:width .35s ease}
+.navbtn{position:absolute;top:50%;transform:translateY(-50%);width:64px;height:120px;border:0;background:transparent;color:var(--dim);font-size:56px;cursor:pointer;z-index:7;opacity:0;transition:opacity .2s}
+#stage:hover .navbtn{opacity:.6}.navbtn:hover{opacity:1!important;color:var(--text)}
+#prevBtn{left:8px}#nextBtn{right:8px}
+body.render .navbtn{display:none}
+/* ============ 3. COMPONENT CSS ============ */
+.kicker{align-self:flex-start;font:700 20px var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--blue);display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.kicker .num{font-family:var(--mono);color:var(--dim);letter-spacing:0}
+h1{font-size:132px;line-height:1.06;font-weight:800;letter-spacing:-.035em;padding-bottom:12px}
+h2{font-size:64px;line-height:1.12;font-weight:800;letter-spacing:-.025em;max-width:1500px;padding-bottom:6px}
+h3{font-size:30px;line-height:1.2;font-weight:700}
+.lede{font-size:30px;line-height:1.4;color:var(--muted);max-width:1400px;margin-top:20px}
+.lede b,.hl{color:var(--text);font-weight:650}
+.body{flex:none;display:flex;min-height:0;margin-top:44px;gap:48px}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px 32px}
+.card p,.card li{font-size:25px;line-height:1.4;color:var(--muted)}
+.card h3{margin-bottom:10px}
+.mono{font-family:var(--mono)}
+.chip{display:inline-block;font:500 19px var(--mono);padding:6px 12px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.tag{position:absolute;top:56px;right:120px;font:700 18px var(--font);letter-spacing:.16em;text-transform:uppercase;padding:9px 18px;border-radius:999px;border:1.5px solid var(--purple);color:var(--purple);background:var(--purple-soft)}
+.tag.draft{right:310px;border-color:var(--brown);color:var(--brown);background:var(--brown-soft)}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+ul.clean{list-style:none;display:flex;flex-direction:column;gap:14px}
+ul.clean li{position:relative;padding-left:30px;font-size:28px;line-height:1.38;color:var(--muted)}
+ul.clean li::before{content:"";position:absolute;left:0;top:13px;width:12px;height:12px;border-radius:3px;background:var(--blue)}
+ul.clean li b{color:var(--text);font-weight:650}
+.c-blue{color:var(--blue)}.c-brown{color:var(--brown)}.c-green{color:var(--green)}.c-purple{color:var(--purple)}
+.bt-blue{border-top:5px solid var(--blue)}.bt-brown{border-top:5px solid var(--brown)}.bt-green{border-top:5px solid var(--green)}.bt-purple{border-top:5px solid var(--purple)}
+.callout{border-left:6px solid var(--blue);background:var(--blue-soft);border-radius:0 16px 16px 0;padding:20px 28px;font-size:26px;line-height:1.35;color:var(--text)}
+.callout.brown{border-color:var(--brown);background:var(--brown-soft)}
+.callout.green{border-color:var(--green);background:var(--green-soft)}
+.callout.purple{border-color:var(--purple);background:var(--purple-soft)}
+.arrow{color:var(--dim);font-size:34px;flex:none;display:flex;align-items:center}
+.label{font:700 16px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+
+/* --- s1 title --- */
+.s-title{justify-content:center}
+.s-title h1 .accent{color:var(--blue)}
+.s-title .sub{font-size:42px;color:var(--muted);margin-top:30px;font-weight:500;max-width:1000px;line-height:1.3}
+.s-title .meta{margin-top:64px;font-size:24px;color:var(--dim)}
+.s-title .meta b{color:var(--text);font-weight:600}
+.brandbar{display:flex;gap:14px;margin-top:28px}
+.brandbar div{display:flex;align-items:center;gap:10px;font-size:20px;color:var(--muted);padding:9px 16px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.starmap{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.s-title > :not(.starmap){position:relative;z-index:1}
+.s-title h1,.s-title .sub{text-shadow:0 2px 24px rgba(10,14,22,.9)}
+
+/* --- s2 where we are --- */
+.bignum{font-size:200px;font-weight:800;line-height:.9;color:var(--blue);letter-spacing:-.05em}
+.win{display:flex;gap:18px;align-items:flex-start}
+.win .ic{width:44px;height:44px;border-radius:12px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;flex:none}
+.sprawl{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sprawl .card{padding:20px 24px}
+.sprawl .card h3{font-size:26px;margin-bottom:6px;color:var(--text)}
+.sprawl .card p{font-size:22px;line-height:1.35}
+
+/* --- s3 shift --- */
+.shift{display:grid;grid-template-columns:1fr 140px 1fr;align-items:center;margin-top:56px;gap:0}
+.screens{position:relative;height:400px}
+.screens div{position:absolute;width:300px;height:200px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-2);display:flex;align-items:flex-start;padding:16px 18px;font:600 19px var(--font);color:var(--dim)}
+.screens div::after{content:"";position:absolute;left:18px;right:18px;top:52px;height:10px;border-radius:5px;background:var(--line);box-shadow:0 22px 0 var(--line),0 44px 0 var(--line)}
+.assistant{height:400px;border-radius:28px;background:linear-gradient(160deg,rgba(91,151,238,.22),rgba(168,142,243,.12));border:1.5px solid var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.assistant .bubble{background:var(--surface);border:1px solid var(--line-2);padding:16px 22px;border-radius:18px 18px 18px 4px;font-size:24px;color:var(--text);max-width:480px}
+.assistant .bubble.me{border-radius:18px 18px 4px 18px;background:var(--blue-deep);border-color:var(--blue-deep);align-self:center}
+
+/* --- s4 employee screen --- */
+.tablet{width:900px;height:640px;border-radius:36px;background:#070A10;border:2px solid var(--line-2);padding:22px;flex:none;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.tablet .scr{height:100%;border-radius:20px;background:var(--bg-2);padding:26px 28px;display:flex;flex-direction:column;gap:18px}
+.tablet .hdr{display:flex;justify-content:space-between;align-items:center}
+.tablet .hdr b{font-size:28px}.tablet .hdr span{font-size:18px;color:var(--dim)}
+.tcards{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1}
+.tcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.tcard .t{font:700 16px var(--font);letter-spacing:.12em;text-transform:uppercase}
+.tcard .r{font-size:19px;color:var(--muted);display:flex;gap:10px;align-items:center}
+.tcard .r i{width:18px;height:18px;border-radius:5px;border:2px solid var(--line-2);flex:none}
+.tcard .r i.ok{background:var(--green);border-color:var(--green)}
+.tcard.pre{border-color:var(--blue);background:linear-gradient(0deg,var(--blue-soft),var(--blue-soft)),var(--surface)}
+.chatbar{display:flex;gap:14px;align-items:center}
+.chatbar .in{flex:1;height:62px;border-radius:31px;background:var(--surface);border:1px solid var(--line-2);display:flex;align-items:center;padding:0 24px;font-size:20px;color:var(--dim)}
+.chatbar .mic{width:74px;height:74px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px var(--blue-soft)}
+
+/* --- s5 system map --- */
+.map{position:relative;flex:none;height:640px;margin-top:30px}
+.map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.node{position:absolute;background:var(--surface);border:1.5px solid var(--line-2);border-radius:22px;padding:24px 26px}
+.node .label{margin-bottom:8px}
+.node h3{font-size:32px;margin-bottom:10px}
+.node p{font-size:23px;line-height:1.38;color:var(--muted)}
+.node.blue{border-color:var(--blue)} .node.purple{border-color:var(--purple)} .node.green{border-color:var(--green)} .node.brown{border-color:var(--brown)}
+
+/* --- s6 data ownership --- */
+.own{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:40px}
+.own .card{padding:26px 26px}
+.own .card h3{font-size:30px}
+.own .card .who{font:600 16px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+.own .card ul{list-style:none;display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.own .card li{font-size:24px;line-height:1.35;color:var(--muted);padding-left:18px;position:relative}
+.own .card li::before{content:"–";position:absolute;left:0;color:var(--dim)}
+.flowrow{display:flex;align-items:center;gap:18px;margin-top:30px}
+.flowrow .step{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 22px;font-size:23px;color:var(--muted);line-height:1.3}
+.flowrow .step b{color:var(--text);display:block;font-size:24px;margin-bottom:2px}
+
+/* --- s7 identity --- */
+.ladder{display:flex;flex-direction:column;gap:12px;flex:1}
+.lrow{display:grid;grid-template-columns:60px 1fr;gap:20px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 22px}
+.lrow .n{width:52px;height:52px;border-radius:14px;background:var(--blue-soft);color:var(--blue);font:800 24px var(--mono);display:flex;align-items:center;justify-content:center}
+.lrow h3{font-size:27px}.lrow p{font-size:22px;color:var(--muted);line-height:1.35;margin-top:2px}
+
+/* --- s8 writes --- */
+.pipe{display:grid;grid-template-columns:1fr 60px 1fr 60px 1fr;align-items:stretch;margin-top:40px}
+.pipe .arrow{justify-content:center}
+.pipe .card{display:flex;flex-direction:column;gap:10px}
+.pipe .card h3{font-size:34px}
+.audit{font:500 19px/1.6 var(--mono);color:var(--muted);background:#080B12;border:1px solid var(--line);border-radius:16px;padding:20px 24px}
+.audit .k{color:var(--purple)}.audit .s{color:var(--green)}
+.esc{display:flex;flex-direction:column;gap:10px}
+.esc .e{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 22px;font-size:24px;color:var(--muted)}
+.esc .e b{color:var(--text);font-weight:650;min-width:270px}
+
+/* --- s9 role kits --- */
+.kit{display:flex;flex-direction:column;gap:0;width:640px}
+.kit .layer{border-radius:18px;padding:22px 26px;font-size:22px;color:var(--muted)}
+.kit .layer h3{color:var(--text);font-size:28px;margin-bottom:6px}
+.tree{font:500 20px/1.65 var(--mono);color:var(--muted);background:#080B12;border:1px solid var(--line);border-radius:16px;padding:20px 26px}
+.tree .tdir{color:var(--blue)}.tree .tcom{color:var(--dim)}
+
+/* --- s10 lobe --- */
+.lobe{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:44px;align-items:stretch}
+.lobe .stage{position:relative;padding:0 18px}
+.lobe .stage + .stage::before{content:"→";position:absolute;left:-14px;top:50px;color:var(--dim);font-size:30px}
+.lobe .card{height:100%}
+.lobe .card h3{font-size:26px}
+.lobe .card p{font-size:23px}
+.lobe .card .num{font:700 18px var(--mono);color:var(--purple);margin-bottom:8px}
+
+/* --- s11 cards --- */
+.contract{display:flex;flex-direction:column;gap:12px}
+.cflow{display:flex;align-items:center;gap:10px}
+.cflow .b{flex:1;background:var(--surface);border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;font-size:20px;color:var(--text);text-align:center;font-weight:600}
+.cflow .arrow{font-size:26px}
+.pilot{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pc{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;gap:12px}
+.pc span{font-size:22px;color:var(--text);font-weight:600}
+.pc em{font:600 16px var(--font);letter-spacing:.08em;text-transform:uppercase;font-style:normal;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.pc em.inv{color:var(--brown);background:var(--brown-soft)}
+.pc em.ops{color:var(--green);background:var(--green-soft)}
+
+/* --- s12 tools --- */
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin-top:40px}
+.tools .card{padding:22px 20px}
+.tools .card h3{font-size:24px;margin-bottom:16px}
+.tools .card .chips{flex-direction:column;align-items:flex-start;gap:9px}
+.tools .chip{font-size:20px}
+
+/* --- s13 pilot --- */
+.loop{position:relative;width:720px;height:660px;flex:none}
+.loop .ring{position:absolute;inset:70px;border-radius:50%;border:3px dashed var(--line-2)}
+.loop .ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+.loop .ctr b{display:block;font-size:40px;color:var(--brown);font-weight:800}
+.loop .ctr span{font-size:20px;color:var(--muted)}
+.loop .st{position:absolute;width:250px;background:var(--surface);border:1.5px solid var(--brown);border-radius:16px;padding:14px 18px;font-size:21px;line-height:1.3;color:var(--text);font-weight:600;text-align:center}
+.loop .st small{display:block;font-size:17px;color:var(--muted);font-weight:500;margin-top:2px}
+.measures{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.measures .m{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 24px;font-size:24px;line-height:1.3;color:var(--text);display:flex;gap:14px;align-items:flex-start}
+.measures .m i{font:700 17px var(--mono);color:var(--brown);font-style:normal;padding-top:3px}
+
+/* --- s14 build order --- */
+.phases{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:56px;position:relative}
+.phases::before{content:"";position:absolute;left:30px;right:30px;top:30px;height:3px;background:linear-gradient(90deg,var(--blue),var(--purple),var(--brown),var(--green))}
+.ph{position:relative;display:flex;flex-direction:column;gap:18px}
+.ph .pin{width:62px;height:62px;border-radius:50%;background:var(--bg);border:3px solid var(--blue);display:flex;align-items:center;justify-content:center;font:800 26px var(--mono);color:var(--text);z-index:1}
+.ph .card{flex:1;padding:22px 22px}
+.ph .card h3{font-size:29px;margin-bottom:10px}
+.ph .card p{font-size:24px;line-height:1.4}
+
+/* --- s15 retire --- */
+.ret{display:flex;flex-direction:column;gap:18px;margin-top:44px}
+.rrow{display:grid;grid-template-columns:250px 1fr;gap:28px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 30px}
+.rrow .verb{font:800 22px var(--font);letter-spacing:.14em;text-transform:uppercase}
+.rrow p{font-size:28px;line-height:1.38;color:var(--muted)}
+.rrow p b{color:var(--text);font-weight:650}
+
+/* --- s16 decisions --- */
+.dec{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;margin-top:44px}
+.d{display:flex;gap:22px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 28px}
+.d .box{width:40px;height:40px;border-radius:10px;border:3px solid var(--blue);flex:none}
+.d p{font-size:28px;line-height:1.3;color:var(--text);font-weight:600}
+.d p small{display:block;font-size:20px;color:var(--muted);font-weight:500;margin-top:4px}
+/* ============ RAG DECK ADDITIONS (same tokens, same component language) ============ */
+/* s2 what RAG is */
+.vs{display:flex;flex-direction:column;gap:36px;margin-top:44px}
+.vs .flowrow .step{font-size:25px;padding:24px 26px}.vs .flowrow .step b{font-size:28px;margin-bottom:4px}
+.vsrow{display:grid;grid-template-columns:200px 1fr;gap:28px;align-items:center}
+.vsrow .who{font:800 22px var(--font);letter-spacing:.14em;text-transform:uppercase}
+.vsrow .flowrow{margin-top:0}
+.flowrow .step.bad{border-color:var(--red);background:linear-gradient(0deg,rgba(240,122,122,.08),rgba(240,122,122,.08)),var(--surface)}
+.flowrow .step.good{border-color:var(--green);background:linear-gradient(0deg,var(--green-soft),var(--green-soft)),var(--surface)}
+.flowrow .step.dim{opacity:.85}
+/* s3 built on the brain */
+.split{display:grid;grid-template-columns:1fr 110px 1fr;align-items:stretch;margin-top:40px}
+.split .arrow{justify-content:center;font-size:64px;color:var(--blue)}
+.have{display:flex;flex-direction:column;gap:14px}
+.have .row{display:flex;align-items:center;gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 22px}
+.have .row .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;flex:none}
+.have .row .ic.ok{background:var(--green-soft);color:var(--green)}
+.have .row .ic.add{background:var(--blue-soft);color:var(--blue)}
+.have .row h3{font-size:27px}.have .row p{font-size:21px;color:var(--muted);margin-top:2px;line-height:1.3}
+/* s4 architecture */
+.arch{position:relative;flex:none;height:640px;margin-top:36px}
+.arch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.arch .colhd{position:absolute;top:0}
+.anode{position:absolute;background:var(--surface);border:1.5px solid var(--line-2);border-radius:18px;padding:16px 20px}
+.anode h3{font-size:25px;margin-bottom:4px}
+.anode p{font-size:20px;line-height:1.32;color:var(--muted)}
+.anode.blue{border-color:var(--blue)}.anode.purple{border-color:var(--purple)}.anode.green{border-color:var(--green)}.anode.brown{border-color:var(--brown)}
+.anode .n{font:700 17px var(--mono);color:var(--purple);margin-bottom:4px}
+.anode.hero{background:linear-gradient(0deg,var(--purple-soft),var(--purple-soft)),var(--surface);border-width:2px}
+.lockchip{display:inline-flex;align-items:center;gap:8px;font:600 18px var(--font);padding:6px 12px;border-radius:999px;background:var(--green-soft);color:var(--green);margin-top:8px}
+/* s5 query flow */
+.ask{display:flex;align-items:center;gap:22px;margin-top:40px}
+.ask .bubble{background:var(--blue-deep);border-radius:22px 22px 22px 6px;padding:16px 26px;font-size:27px;color:#fff;font-weight:600}
+.ask .bubble.ans{background:var(--surface);border:1.5px solid var(--green);color:var(--text);border-radius:22px 22px 6px 22px;font-weight:500}
+.qflow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:34px;align-items:stretch}
+.qflow .stage{position:relative;padding:0 14px}
+.qflow .stage + .stage::before{content:"→";position:absolute;left:-12px;top:44px;color:var(--dim);font-size:30px}
+.qflow .card{height:100%;padding:24px 24px}
+.qflow .card h3{font-size:29px}
+.qflow .card p{font-size:24px}
+.qflow .card .num{font:700 18px var(--mono);margin-bottom:8px}
+.qflow .card.gate{border:2px solid var(--green);background:linear-gradient(0deg,var(--green-soft),var(--green-soft)),var(--surface)}
+/* s6 guardrails */
+.gatemap{position:relative;width:760px;height:600px;flex:none}
+.gatemap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gatemap .anode h3{font-size:27px}.gatemap .anode p{font-size:22px}
+/* s7 benefits vs drawbacks */
+.bd{display:grid;grid-template-columns:620px 1fr;gap:40px;margin-top:40px}
+.bd .hd{display:flex;align-items:center;gap:14px;font:800 22px var(--font);letter-spacing:.14em;text-transform:uppercase;margin-bottom:16px}
+.ben{display:flex;flex-direction:column;gap:12px}
+.ben .b{display:flex;gap:16px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--green);border-radius:14px;padding:20px 22px}
+.ben .b .ic{color:var(--green);font-size:24px;font-weight:800;flex:none;line-height:1.3}
+.ben .b p{font-size:25px;line-height:1.32;color:var(--muted)}.ben .b p b{color:var(--text);font-weight:650}
+.drw{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.drw .x{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--brown);border-radius:14px;padding:18px 20px}
+.drw .x h3{font-size:25px;margin-bottom:4px}
+.drw .x p{font-size:21px;line-height:1.3;color:var(--muted)}
+/* s8 schema */
+.schema{position:relative;flex:none;height:600px;margin-top:30px}
+.schema svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tbl{position:absolute;background:#080B12;border:1.5px solid var(--line-2);border-radius:16px;overflow:hidden}
+.tbl .th{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:700 24px var(--mono);color:var(--text);background:var(--surface-2);border-bottom:1px solid var(--line-2)}
+.tbl .th em{font:700 16px var(--font);letter-spacing:.12em;text-transform:uppercase;font-style:normal;padding:5px 10px;border-radius:999px}
+.tbl .tr{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;padding:12px 20px 14px}
+.tbl .tr.one{grid-template-columns:1fr}
+.tbl .f{font:500 19px/1.65 var(--mono);color:var(--muted)}
+.tbl .f.k{color:var(--purple)}.tbl .f.s{color:var(--green)}
+.tbl .note{font-size:19px;color:var(--muted);padding:0 20px 16px;line-height:1.35}
+/* s10 cost */
+.costbig{display:flex;flex-direction:column;gap:6px}
+.costbig .bignum{font-size:220px;line-height:1.2;margin:-14px 0 -10px;color:var(--green)}
+.costbig .u{font-size:30px;color:var(--text);font-weight:650;line-height:1.3}
+.costbig .u2{font-size:24px;color:var(--muted);line-height:1.35}
+.meter{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 26px}
+.meter .bar{position:relative;height:30px;border-radius:15px;background:var(--surface-2);border:1px solid var(--line-2);margin:14px 0 10px;overflow:hidden}
+.meter .bar i{position:absolute;left:0;top:0;bottom:0;width:4%;background:var(--green);border-radius:15px}
+.meter .ticks{display:flex;justify-content:space-between;font:500 18px var(--mono);color:var(--muted)}
+.meter p{font-size:21px;line-height:1.35;color:var(--muted)}
+.rates{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rates .card{padding:18px 22px}
+.rates .card h3{font-size:23px;margin-bottom:6px}
+.rates .card .px{font:700 28px var(--mono);color:var(--text);margin-bottom:4px}
+.rates .card p{font-size:21px;line-height:1.32}
+/* s11 open questions */
+.dec.q .d{padding:24px 28px;gap:18px;align-items:flex-start}
+.dec.q .d p{font-size:27px;line-height:1.28}
+.dec.q .d p small{font-size:20px;color:var(--blue);font-weight:600;letter-spacing:.04em}
+.dec.q .d .box{width:34px;height:34px;margin-top:2px}
+.tbl .th em.nw{color:#9CC2FF;background:var(--blue-soft)}
+/* ============ PREP & BULK DECK ADDITIONS (same tokens, same component language) ============ */
+.pill{display:inline-block;font:700 16px var(--font);letter-spacing:.1em;text-transform:uppercase;padding:5px 11px;border-radius:999px;white-space:nowrap;font-style:normal}
+.pill.ex{color:var(--green);background:var(--green-soft)}.pill.tb{color:var(--brown);background:var(--brown-soft)}
+.pill.pr{color:var(--purple);background:var(--purple-soft)}.pill.bl{color:var(--blue);background:var(--blue-soft)}
+.anode.dashed{border-style:dashed}
+/* s2 why */
+.routine{display:flex;align-items:center;gap:16px;margin-top:34px}
+.routine .label{width:200px;flex:none;line-height:1.4}
+.routine .step{flex:1;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--brown);border-radius:14px;padding:14px 18px;font-size:26px;font-weight:700;color:var(--text);text-align:center}
+.why{display:grid;grid-template-columns:600px 1fr;gap:36px;margin-top:30px}
+.props{padding:10px 28px}
+.props .pr{display:grid;grid-template-columns:170px 1fr;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.props .pr:last-child{border-bottom:0}
+.props .pr span{font:700 16px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.props .pr b{font-size:23px;color:var(--text);font-weight:600;line-height:1.3}
+.have.tight{gap:12px}.have.tight .row{padding:13px 20px}.have.tight .row p{font-size:23px;color:var(--muted);margin:0;line-height:1.32}.have.tight .row p b{color:var(--text);font-weight:650}
+/* s3 map */
+.cmap{position:relative;flex:none;height:600px;margin-top:30px}
+.cmap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cmap .colhd{position:absolute;top:0}
+.cmap .anode h3{font-size:24px}.cmap .anode p{font-size:19px}
+.cmap .gate{border:2px solid var(--green);background:linear-gradient(0deg,var(--green-soft),var(--green-soft)),var(--surface)}
+.cmap .db{display:flex;flex-direction:column;justify-content:center;text-align:center;border-radius:28px;border-color:var(--purple)}
+.elab{position:absolute;font:600 17px var(--mono);color:var(--blue)}
+/* s4 permissions */
+.layers{display:flex;flex-direction:column;gap:12px}
+.layers .lrow{grid-template-columns:56px 300px 1fr;padding:13px 20px}
+.layers .lrow h3{font-size:25px}.layers .lrow .w{font-size:19px;color:var(--dim);margin-top:2px;line-height:1.3}
+.layers .lrow p{font-size:22px;margin:0}
+.acct{display:flex;flex-direction:column;gap:14px}
+.acct .card{padding:20px 24px}
+.acct .card h3{font-size:25px;margin-bottom:4px}
+.acct .card .ex{font-size:19px;color:var(--dim);margin-bottom:10px}
+.acct .card p{font-size:21px;line-height:1.34}
+.acct .card p b{color:var(--text);font-weight:650}
+/* s5 sequence */
+.seq{position:relative;flex:none;height:560px;margin-top:26px}
+.seq svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.seq .actor{position:absolute;top:0;width:250px;height:72px;background:var(--surface);border:1.5px solid var(--line-2);border-radius:14px;padding:9px 12px;text-align:center}
+.seq .actor h3{font-size:22px}.seq .actor p{font-size:16px;color:var(--muted);margin-top:2px}
+.seq svg text{font:500 18px var(--font);fill:#EAF0F8;paint-order:stroke;stroke:#0A0E16;stroke-width:7px;stroke-linejoin:round}
+.seq svg text.m{font-family:var(--mono);font-size:17px}
+.seq .note{position:absolute;background:var(--brown-soft);border:1.5px solid var(--brown);border-radius:10px;padding:4px 14px;font-size:18px;color:var(--text);white-space:nowrap}
+.legend{display:flex;gap:26px;align-items:center}
+.legend span{display:flex;align-items:center;gap:10px;font-size:19px;color:var(--muted)}
+.legend i{display:inline-block;width:34px;height:0;border-top:3px solid}
+.trig{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+.trig .card{padding:14px 18px}
+.trig .card h3{font-size:21px;margin-bottom:2px}
+.trig .card p{font-size:18px;line-height:1.3}
+.trig .card p.who{color:var(--dim);font-size:17px}
+/* s6 tools */
+.stat{display:flex;gap:16px;align-items:center;margin-top:30px}
+.stat .s{display:flex;align-items:baseline;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 20px}
+.stat .s b{font:800 38px var(--mono)}.stat .s span{font-size:20px;color:var(--muted)}
+.tgrid{display:grid;grid-template-columns:330px 260px minmax(0,1fr) 300px;gap:18px;margin-top:20px;align-items:stretch}
+.tgrid .card{padding:20px 20px;display:flex;flex-direction:column;gap:10px}
+.tgrid .card h3{font-size:23px;margin:0}
+.tgrid .card .sub2{font-size:17px;color:var(--dim);line-height:1.3}
+.tgrid .chips{flex-direction:column;align-items:flex-start;gap:8px}
+.tgrid .chip{font-size:17px}
+.tgrid .two{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.tgrid .two .chip{white-space:normal}
+.chip.ex{border-color:rgba(104,181,131,.55)}.chip.tb{border-color:rgba(208,138,87,.6)}.chip.pr{border-color:rgba(168,142,243,.6);border-style:dashed}
+.chip .rw{color:var(--dim);font-size:16px;margin-left:6px}
+.stack{display:flex;flex-direction:column;gap:14px}
+/* s7 skills */
+.skills{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:36px}
+.skills .card{padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+.skills .card .num{font:700 17px var(--mono);color:var(--purple)}
+.skills .card h3{font-size:23px;margin:0}
+.skills .card p{font-size:19px;line-height:1.32}
+.skills .card .use{font:500 16px/1.35 var(--mono);color:var(--muted);margin-top:auto}
+.skills .card .pill{align-self:flex-start;white-space:normal;line-height:1.3}
+/* s8 day */
+.gantt{position:relative;flex:none;height:450px;margin-top:22px}
+.gantt .hr{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line);}
+.gantt .hl2{position:absolute;top:0;font:500 16px var(--mono);color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.gantt .open{position:absolute;top:26px;bottom:0;border-left:3px solid var(--blue)}
+.gantt .openl{position:absolute;top:-2px;font:700 16px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--blue);white-space:nowrap}
+.gantt .bar{position:absolute;height:34px;border-radius:9px}
+.gantt .bar.a{background:var(--green)}.gantt .bar.n{background:var(--brown)}.gantt .bar.o{background:var(--blue)}.gantt .bar.e{background:var(--purple)}
+.gantt .ev{position:absolute;font-size:21px;color:var(--text);white-space:nowrap;line-height:34px;font-weight:600}
+.gantt .ev small{font-size:17px;color:var(--muted);font-weight:500;margin-left:8px}
+.weekly{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:12px}
+.weekly .card{padding:14px 16px}
+.weekly .card .w{font:700 16px var(--mono);color:var(--blue);margin-bottom:6px}
+.weekly .card h3{font-size:20px;line-height:1.25;margin-bottom:6px}
+.weekly .card p{font-size:17px;line-height:1.3}
+/* s9 reporting */
+.rep{display:grid;grid-template-columns:1fr 540px;gap:36px;margin-top:34px}
+.rrows{display:flex;flex-direction:column;gap:10px}
+.rr{display:grid;grid-template-columns:230px 1fr 140px 270px;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 18px}
+.rr .when{font:600 17px var(--mono);color:var(--blue);line-height:1.3}
+.rr h3{font-size:22px}.rr p{font-size:17px;color:var(--muted);line-height:1.3;margin-top:2px}
+.rr .to{font-size:18px;color:var(--text);line-height:1.3}
+.rr .pill{justify-self:start}
+.mlist{list-style:none;display:flex;flex-direction:column;gap:8px}
+.mlist li{font-size:21px;line-height:1.3;color:var(--muted);padding-left:24px;position:relative}
+.mlist li::before{content:"";position:absolute;left:0;top:10px;width:10px;height:10px;border-radius:3px;background:var(--green)}
+/* s10 guardrails */
+.guard{display:grid;grid-template-columns:1fr 600px;gap:34px;margin-top:32px}
+.never{display:flex;flex-direction:column;gap:8px}
+.nv{display:grid;grid-template-columns:380px 290px 1fr;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--brown);border-radius:12px;padding:8px 16px}
+.nv b{font-size:21px;color:var(--text);font-weight:650;line-height:1.25}
+.nv .who{font-size:18px;color:var(--green);font-weight:600;line-height:1.25}
+.nv .g{font-size:16px;color:var(--muted);line-height:1.3}
+.stairs{display:flex;flex-direction:column;gap:10px}
+.stairs .st2{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.stairs .st2 .n{width:44px;height:44px;border-radius:12px;font:800 21px var(--mono);display:flex;align-items:center;justify-content:center;flex:none}
+.stairs .st2 h3{font-size:22px}.stairs .st2 p{font-size:18px;color:var(--muted);line-height:1.3}
+.hard{display:flex;flex-direction:column;gap:8px}
+.hard .h{display:flex;gap:12px;align-items:flex-start;font-size:20px;line-height:1.3;color:var(--text);background:rgba(240,122,122,.08);border:1px solid rgba(240,122,122,.45);border-radius:12px;padding:9px 14px}
+.hard .h i{color:var(--red);font-style:normal;font-weight:800;flex:none}
+/* s11 exists vs build */
+.evb{display:grid;grid-template-columns:1fr 90px 1fr;align-items:stretch;margin-top:32px}
+.evb .arrow{justify-content:center;font-size:64px;color:var(--blue)}
+.evb .have .row{padding:12px 20px}
+.evb .have .row h3{font-size:24px}.evb .have .row p{font-size:19px}
+.have .row .ic.sc{background:var(--blue-soft);color:var(--blue)}
+.have .row .ic.tb{background:var(--brown-soft);color:var(--brown)}
+.have .row .ic.pr{background:var(--purple-soft);color:var(--purple)}
+.evb .row{position:relative}
+.evb .row .pill{margin-left:auto}
+/* s12 pilot */
+.people{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:40px}
+.people .p{display:flex;align-items:center;gap:10px;font-size:22px;color:var(--text);padding:10px 18px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.ph .card .gate2{font:700 15px var(--font);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+/* fit fixes */
+.cmap .anode.ppl h3{font-size:23px}
+.skills{margin-top:28px;gap:14px}.skills .card{padding:16px 18px;gap:7px}.skills .card p{font-size:19px}
+.rep{margin-top:24px}.rrows{gap:8px}.rr{padding:8px 18px}
+.evb .have{gap:12px}.evb .have .row{padding:10px 18px}.evb .have .row h3{font-size:23px}.evb .have .row p{font-size:18px}
+.dec.q{gap:14px 28px;margin-top:34px}.dec.q .d{padding:18px 26px}.dec.q .d p{font-size:25px}
+.tgrid{grid-template-columns:340px 240px minmax(0,1fr) 330px}
+.tgrid .chip{white-space:normal;max-width:100%}
+.seq{height:590px}.seq svg{height:590px}
+.rep{margin-top:32px}
+/* ============ EMPLOYEE INTERFACE ADDITIONS: deck parts + jmax-ui mockups ============ */
+.pill{display:inline-block;font:700 16px var(--font);letter-spacing:.1em;text-transform:uppercase;padding:5px 11px;border-radius:999px;white-space:nowrap;font-style:normal}
+.pill.ex{color:var(--green);background:var(--green-soft)}.pill.tb{color:var(--brown);background:var(--brown-soft)}
+.pill.pr{color:var(--purple);background:var(--purple-soft)}.pill.bl{color:var(--blue);background:var(--blue-soft)}
+.mkr{position:absolute;top:56px;right:120px;font:700 18px var(--font);letter-spacing:.16em;text-transform:uppercase;padding:9px 18px;border-radius:999px;border:1.5px solid var(--purple);color:var(--purple);background:var(--purple-soft)}
+.frames{display:flex;gap:44px;align-items:flex-start;justify-content:center}
+.phw{display:flex;flex-direction:column;align-items:center;gap:12px;flex:none}
+.cap{font-size:19px;color:var(--muted);text-align:center;line-height:1.3;max-width:360px}
+.cap b{color:var(--text);font-weight:650;display:block;font-size:21px}
+.side{display:flex;flex-direction:column;gap:14px;min-width:0;flex:1}
+.side .card{padding:18px 22px}
+.side .card h3{font-size:23px;margin-bottom:4px}
+.side .card p{font-size:20px;line-height:1.34}
+.side .card p b{color:var(--text);font-weight:650}
+.src{font-size:17px;color:var(--dim);line-height:1.35}
+.src b{color:var(--muted);font-weight:600}
+
+/* ---------- jmax-ui tokens (light, Option B) copied from jmax-ui/src/tokens/tokens.css ---------- */
+.jmx{--jm-bg:#f6f9fe;--jm-bg-shell:#edf3fb;--jm-surface:#ffffff;--jm-surface-2:#f4f8ff;--jm-line:#dce5f1;--jm-line-strong:#c3cfdf;
+  --jm-ink:#142943;--jm-ink-strong:#071e46;--jm-ink-2:#5a6b83;--jm-brand:#1258b9;
+  --jm-brand-gradient:linear-gradient(112deg,#0871c9 0%,#1258b9 46%,#071e46 100%);--jm-brand-strip:linear-gradient(90deg,#00a6ff 0%,#0761cf 45%,#071e46 100%);
+  --jm-ok:#23794a;--jm-ok-soft:#e3f3ea;--jm-warn:#8a5a12;--jm-warn-soft:#fbf0dc;--jm-bad:#b3261e;--jm-bad-soft:#fbe5e3;--jm-info:#1f5faf;--jm-info-soft:#e4edfa;
+  --jm-accent:#1258b9;--jm-accent-soft:#e9f2ff;--jm-shadow-1:0 1px 2px rgba(7,39,91,.05);
+  font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--jm-ink);font-variant-numeric:tabular-nums;letter-spacing:-.005em}
+.jmx[data-store="rudds"]{--jm-accent:#985027;--jm-accent-soft:#f8ebdf}
+.jmx[data-store="bulk"]{--jm-accent:#834565;--jm-accent-soft:#f3e8ee}
+.jmx[data-store="papa"]{--jm-accent:#356344;--jm-accent-soft:#f0eadf}
+.jmx *{letter-spacing:inherit}
+/* phone + tablet frames */
+.ph{position:relative;width:330px;height:676px;border-radius:46px;background:#02040A;border:2px solid #34415E;padding:10px;box-shadow:0 30px 80px rgba(0,0,0,.55);flex:none}
+.ph.sm{height:620px}
+.scr{width:100%;height:100%;border-radius:37px;overflow:hidden;background:var(--jm-bg);display:flex;flex-direction:column;position:relative}
+.tf{position:relative;border-radius:34px;background:#02040A;border:2px solid #34415E;padding:14px;box-shadow:0 30px 80px rgba(0,0,0,.55);flex:none}
+.tf .scr{border-radius:22px}
+.sbar{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:4px 26px 0;font:650 16px Inter,sans-serif;color:var(--jm-ink-strong)}
+.tf .sbar{padding:0 20px;height:30px}
+.strip{height:4px;flex:none;background:var(--jm-brand-strip)}
+.hd{flex:none;padding:10px 16px 10px;background:var(--jm-surface);border-bottom:1px solid var(--jm-line);display:flex;align-items:center;gap:10px}
+.hd .t{flex:1;min-width:0}
+.eb{font:700 16px/1.25 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--jm-accent)}
+.hd h4{font:700 22px/1.15 Inter,sans-serif;color:var(--jm-ink-strong);letter-spacing:-.02em}
+.av{width:38px;height:38px;border-radius:50%;background:var(--jm-accent-soft);color:var(--jm-accent);font:700 16px Inter;display:flex;align-items:center;justify-content:center;flex:none}
+.mark{display:inline-block;width:13px;height:13px;border-radius:3px;flex:none;vertical-align:middle}
+.mk-b{background:#1258b9}.mk-r{background:#985027}.mk-p{background:#356344}.mk-k{background:#834565}
+.bd{flex:1;min-height:0;padding:12px 12px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+/* card (jm-card / jm-taskcard) */
+.mc{background:var(--jm-surface);border:1px solid var(--jm-line);border-radius:15px;box-shadow:var(--jm-shadow-1);padding:11px 14px;flex:none}
+.mc.rule{border-top:5px solid var(--jm-accent)}
+.mc.ok{border-color:var(--jm-ok);background:var(--jm-ok-soft)}
+.mc.warn{border-color:var(--jm-warn);background:var(--jm-warn-soft)}
+.mc.info{border-color:var(--jm-info);background:var(--jm-info-soft)}
+.mc.acc{border-color:var(--jm-accent);background:var(--jm-accent-soft)}
+.mc .row1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mc .tt{font:650 18px/1.25 Inter,sans-serif;color:var(--jm-ink-strong)}
+.mc .sb2{font:400 16px/1.35 Inter,sans-serif;color:var(--jm-ink-2);margin-top:2px}
+.mc .eb{margin-bottom:2px}
+.chp{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font:600 16px/1.35 Inter,sans-serif;white-space:nowrap;background:var(--jm-surface-2);color:var(--jm-ink-2);box-shadow:inset 0 0 0 1px var(--jm-line);flex:none}
+.chp.ok{background:var(--jm-ok-soft);color:var(--jm-ok);box-shadow:none}.chp.warn{background:var(--jm-warn-soft);color:var(--jm-warn);box-shadow:none}
+.chp.bad{background:var(--jm-bad-soft);color:var(--jm-bad);box-shadow:none}.chp.info{background:var(--jm-info-soft);color:var(--jm-info);box-shadow:none}
+.chp.acc{background:var(--jm-accent-soft);color:var(--jm-accent);box-shadow:none}
+.chp.wh{background:#fff}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--jm-line);font:500 16px/1.3 Inter,sans-serif;color:var(--jm-ink)}
+.ln:first-of-type{border-top:0}
+.ln .q{font-weight:700;color:var(--jm-ink-strong);white-space:nowrap}
+.ln .mu{color:var(--jm-ink-2);font-weight:400}
+.stp{display:inline-flex;align-items:center;border:1px solid var(--jm-line-strong);border-radius:10px;background:#fff;overflow:hidden;flex:none}
+.stp i{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font:600 20px Inter;color:var(--jm-ink-2);font-style:normal;background:var(--jm-surface-2)}
+.stp b{min-width:50px;text-align:center;font:700 17px Inter;color:var(--jm-ink-strong)}
+.stp.fl{border-color:var(--jm-warn);box-shadow:0 0 0 2px var(--jm-warn-soft)}
+.mb{height:52px;border-radius:12px;background:var(--jm-accent);color:#fff;font:650 18px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.mb.sec{background:#fff;color:var(--jm-ink-strong);border:1px solid var(--jm-line-strong)}
+.mb.sm{height:40px;font-size:16px;border-radius:10px;padding:0 14px}
+.mb.ok{background:var(--jm-ok)}
+.mb.dis{background:#c3cfdf;color:#142943}
+.btns{display:flex;gap:8px}.btns > *{flex:1}
+.ck{display:flex;gap:10px;align-items:center;padding:6px 0;font:500 16px/1.3 Inter,sans-serif;color:var(--jm-ink)}
+.ck i{width:24px;height:24px;border-radius:7px;border:2px solid var(--jm-line-strong);flex:none;background:#fff;font-style:normal;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:800}
+.ck.on i{background:var(--jm-ok);border-color:var(--jm-ok)}
+.ck.on span{color:var(--jm-ink-2);text-decoration:line-through}
+.prog{height:8px;border-radius:999px;background:var(--jm-surface-2);box-shadow:inset 0 0 0 1px var(--jm-line);overflow:hidden;margin-top:7px}
+.prog i{display:block;height:100%;background:var(--jm-accent);border-radius:999px}
+/* ask bar (Companion "Ask JMAX") */
+.ask{flex:none;display:flex;gap:10px;align-items:center;padding:10px 12px 14px;background:var(--jm-surface);border-top:1px solid var(--jm-line)}
+.ask .in{flex:1;height:46px;border-radius:999px;border:1px solid var(--jm-line-strong);display:flex;align-items:center;padding:0 16px;font:400 16px Inter;color:var(--jm-ink-2);background:var(--jm-bg)}
+.mic{width:52px;height:52px;border-radius:50%;background:var(--jm-accent);flex:none;display:flex;align-items:center;justify-content:center;position:relative}
+.mic::before{content:"";width:14px;height:22px;border-radius:8px;background:#fff;position:absolute;top:11px}
+.mic::after{content:"";width:22px;height:12px;border:3px solid #fff;border-top:0;border-radius:0 0 12px 12px;position:absolute;top:23px}
+.mic.live{box-shadow:0 0 0 6px var(--jm-accent-soft),0 0 0 12px rgba(18,88,185,.12)}
+.mic.xl{width:96px;height:96px}
+.mic.xl::before{width:24px;height:40px;border-radius:13px;top:18px}
+.mic.xl::after{width:40px;height:22px;border-width:5px;top:40px;border-radius:0 0 22px 22px}
+/* chat */
+.bu,.ba{max-width:88%;padding:9px 13px;font:400 16px/1.38 Inter,sans-serif;flex:none}
+.bu{align-self:flex-end;background:var(--jm-accent);color:#fff;border-radius:16px 16px 4px 16px}
+.ba{align-self:flex-start;background:var(--jm-surface);border:1px solid var(--jm-line);color:var(--jm-ink);border-radius:16px 16px 16px 4px}
+.bu .vl{display:flex;align-items:center;gap:6px;font:700 16px Inter;margin-bottom:3px;opacity:.95}
+.wave{display:inline-flex;gap:3px;align-items:center;height:16px}
+.wave i{width:3px;border-radius:2px;background:currentColor;display:block}
+.who2{font:650 16px Inter;color:var(--jm-ink-2);flex:none}
+.rcpt{flex:none;align-self:stretch;display:flex;gap:8px;align-items:center;font:600 16px/1.3 Inter;color:var(--jm-ok);background:var(--jm-ok-soft);border-radius:10px;padding:7px 12px}
+/* tablet tables */
+.tbx{border:1px solid var(--jm-line);border-radius:12px;overflow:hidden;background:#fff;flex:none}
+.tbx .tr2{display:grid;align-items:center;gap:8px;padding:7px 14px;border-top:1px solid var(--jm-line);font:500 16px/1.3 Inter,sans-serif;color:var(--jm-ink)}
+.tbx .tr2.h{border-top:0;background:var(--jm-surface-2);font:700 16px Inter;color:var(--jm-ink-2)}
+.tbx .tr2 b{font-weight:700;color:var(--jm-ink-strong)}
+.tiles{display:grid;gap:8px}
+.tile{background:#fff;border:1px solid var(--jm-line);border-radius:12px;padding:10px 14px}
+.tile .l{font:600 16px Inter;color:var(--jm-ink-2)}
+.tile .v{font:700 29px/1.05 Inter;color:var(--jm-accent);letter-spacing:-.02em;margin-top:4px}
+.tile .s{font:600 16px Inter;color:var(--jm-ink-2);margin-top:3px}
+.tile .s.ok{color:var(--jm-ok)}.tile .s.warn{color:var(--jm-warn)}
+/* keypad */
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kp i{height:50px;border-radius:12px;background:#fff;border:1px solid var(--jm-line);display:flex;align-items:center;justify-content:center;font:650 22px Inter;color:var(--jm-ink-strong);font-style:normal}
+.dots{display:flex;gap:14px;justify-content:center;margin:4px 0 10px}
+.dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--jm-accent);display:block}
+.dots i.f{background:var(--jm-accent)}
+.code{display:flex;gap:7px}
+.code i{flex:1;height:48px;border-radius:10px;border:1px solid var(--jm-line-strong);background:#fff;display:flex;align-items:center;justify-content:center;font:700 22px Inter;color:var(--jm-ink-strong);font-style:normal}
+.code i.cur{border:2px solid var(--jm-accent)}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld .lb{font:650 16px Inter;color:var(--jm-ink)}
+.fld .ip{height:46px;border-radius:10px;border:1px solid var(--jm-line-strong);background:#fff;display:flex;align-items:center;padding:0 14px;font:400 17px Inter;color:var(--jm-ink-strong)}
+.hero2{flex:none;background:var(--jm-brand-gradient);background-color:#1258b9;color:#fff;padding:22px 20px 20px}
+.hero2 .wm{font:800 30px Inter;letter-spacing:-.02em}
+.hero2 p{font:400 16px/1.4 Inter;opacity:.95;margin-top:4px;color:#fff}
+.mute{font:400 16px/1.38 Inter,sans-serif;color:var(--jm-ink-2)}
+.ctr{text-align:center}
+/* generic Claude-style chat frame (no marks) */
+.cl{--cl-bg:#F5F3EE;--cl-ink:#2B2A27;--cl-mut:#5C5A55;--cl-line:#DDD9CF}
+.win{border-radius:16px;overflow:hidden;border:2px solid #34415E;background:var(--cl-bg);box-shadow:0 30px 80px rgba(0,0,0,.55);display:flex;flex-direction:column;flex:none}
+.win .tb3{height:38px;flex:none;background:#E9E6DE;border-bottom:1px solid var(--cl-line);display:flex;align-items:center;gap:8px;padding:0 14px;font:600 16px Inter;color:var(--cl-mut)}
+.win .tb3 i{width:12px;height:12px;border-radius:50%;background:#C9C4B8;display:block}
+.cl .msgs{flex:1;min-height:0;padding:18px 26px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.cl .um{align-self:flex-end;background:#E7E3D9;color:var(--cl-ink);border-radius:14px;padding:10px 16px;font:400 17px/1.4 Georgia,"Times New Roman",serif;max-width:80%}
+.cl .am{color:var(--cl-ink);font:400 17px/1.45 Georgia,"Times New Roman",serif}
+.cl .tool{align-self:flex-start;display:inline-flex;gap:8px;align-items:center;border:1px solid var(--cl-line);border-radius:10px;padding:5px 12px;font:500 16px Inter;color:var(--cl-mut);background:#FBFAF7}
+.cl .appbox{border:1px dashed #A8A396;border-radius:14px;padding:10px;background:#FBFAF7}
+.cl .appbox .al{font:600 16px Inter;color:var(--cl-mut);margin:0 0 8px 4px}
+.cl .cin{flex:none;margin:0 26px 18px;height:54px;border-radius:16px;border:1px solid var(--cl-line);background:#fff;display:flex;align-items:center;padding:0 18px;font:400 17px Inter;color:var(--cl-mut);justify-content:space-between}
+.p1{display:inline-block;font:800 17px Inter;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:#B5502F;padding:6px 14px;border-radius:999px}
+/* deck-side diagrams */
+.lane{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:center}
+.lane .who{font:800 22px var(--font);letter-spacing:.12em;text-transform:uppercase}
+.steps{display:flex;align-items:stretch;gap:12px}
+.steps .sp{flex:1;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:14px;padding:12px 16px;min-width:0}
+.steps .sp > b{display:block;font-size:22px;color:var(--text);font-weight:700;line-height:1.25}
+.steps .sp > span{display:block;font-size:18px;color:var(--muted);line-height:1.3;margin-top:3px}
+.steps .ar{color:var(--dim);font-size:30px;display:flex;align-items:center;flex:none}
+.code2{background:#080B12;border:1.5px solid var(--line-2);border-radius:16px;padding:16px 20px;font:500 17px/1.5 var(--mono);color:var(--muted);white-space:pre;overflow:hidden}
+.code2 .k{color:#A88EF3}.code2 .s{color:#68B583}.code2 .n{color:#D08A57}.code2 .c{color:var(--dim)}
+.hdr2{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.box5{background:var(--surface);border:1.5px solid var(--line-2);border-radius:16px;padding:14px 18px;min-width:0}
+.box5 h3{font-size:23px;margin-bottom:4px}
+.box5 p{font-size:18px;color:var(--muted);line-height:1.32}
+.box5.blue{border-color:var(--blue)}.box5.green{border-color:var(--green)}.box5.brown{border-color:var(--brown)}.box5.purple{border-color:var(--purple)}
+.box5.dash{border-style:dashed}
+.states{display:flex;flex-direction:column;gap:10px}
+.stx{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
+.stx p{font-size:19px;color:var(--muted);line-height:1.3}
+.stx p b{color:var(--text);font-weight:650}
+.stx .jmx{display:flex}
+/* slide layouts */
+.prin{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.pc1{padding:22px 24px;display:flex;flex-direction:column;gap:8px}
+.pc1 .vis{height:210px;border-radius:14px;background:#0E1420;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px}
+.pc1 .pn{font:700 18px var(--mono);color:var(--blue)}
+.pc1 h3{font-size:30px;margin:0}
+.pc1 p{font-size:22px;line-height:1.36}
+.mini{width:150px;height:180px;border-radius:18px;background:var(--jm-bg);border:3px solid #34415E;overflow:hidden;display:flex;flex-direction:column;gap:7px}
+.mini .mrow{display:flex;align-items:center;gap:6px;padding:4px 10px 0;font:700 16px Inter;color:var(--jm-ink-strong)}
+.mini .mbar{height:22px;margin:0 9px;border-radius:7px;background:#fff;border:1px solid var(--jm-line);border-top:4px solid #985027}
+.mini .mbar.s{border-top-color:var(--jm-line)}
+.mini .mask{margin:auto 8px 8px;height:36px;border-radius:999px;background:#fff;border:1px solid var(--jm-line);display:flex;align-items:center;justify-content:space-between;padding:0 3px 0 9px;font:400 16px Inter;color:var(--jm-ink-2)}
+.mini .mask .mic{width:24px;height:24px}
+.mini .mask .mic::before{width:7px;height:11px;top:4px;border-radius:4px}
+.mini .mask .mic::after{width:11px;height:6px;border-width:2px;top:10px}
+.vt .or{font:600 20px Inter;color:var(--muted)}
+.vt .tapb{width:110px;height:56px;font-size:20px}
+.vc{flex-direction:column;gap:10px!important}
+.vc .mc{width:230px;padding:8px 12px}
+.vc .c2{opacity:.9;transform:translateX(30px)}
+.vr{flex-wrap:wrap;padding:0 16px;align-content:center}
+.stvoc{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 6px}
+.stvoc .chp{font-size:18px;padding:5px 14px}
+/* tap vs voice */
+.tvv{display:flex;flex-direction:column;gap:22px}
+.tvv .steps .sp > b{font-size:23px}
+.tvv .steps .sp{display:flex;flex-direction:column;justify-content:center}
+.merge{display:flex;justify-content:center}
+.mpost{max-width:1100px;text-align:center;border-width:2px}
+.bestfor{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.bestfor .card{padding:18px 24px}.bestfor .card h3{font-size:25px;margin-bottom:4px}.bestfor .card p{font-size:22px}
+/* ease */
+.ease{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:640px;flex:none}
+.ease .card{padding:18px 20px}
+.ease .card h3{font-size:23px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ease .card p{font-size:20px;line-height:1.34}.ease .card p b{color:var(--text)}
+.kbig{width:72px;height:72px;border-radius:16px;background:var(--jm-surface-2);border:1px solid var(--jm-line-strong);display:flex;align-items:center;justify-content:center;font:700 36px Inter;color:var(--jm-ink-strong)}
+/* week */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;flex:none}
+.dc{background:#fff;border:1px solid var(--jm-line);border-radius:10px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:1px;font:600 16px Inter;color:var(--jm-ink-2)}
+.dc b{font:700 18px Inter;color:var(--jm-ink-strong)}
+.dc i{font-style:normal;font:600 16px Inter;color:var(--jm-accent);white-space:nowrap;letter-spacing:-.04em}
+.dc.sel{background:var(--jm-accent);border-color:var(--jm-accent);color:#fff}.dc.sel b,.dc.sel i{color:#fff}
+.dc.off i{color:var(--jm-ink-2)}
+.dc.dr{border-style:dashed;border-color:var(--jm-warn)}.dc.dr i{color:var(--jm-warn)}
+/* reports */
+.rpt{display:flex;flex-direction:column;gap:9px}
+.rpt .r{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 18px}
+.rpt .r b{font-size:21px;color:var(--text);font-weight:600}
+/* phase 1 */
+.p1grid{display:grid;grid-template-columns:auto 1fr auto;gap:26px;align-items:center}
+.p1mid{display:flex;flex-direction:column;gap:12px}
+.p1mid .box5 h3{font-size:22px}.p1mid .box5 p{font-size:17px}
+/* stack */
+.stack5{display:grid;grid-template-columns:1fr 70px 1fr 50px 1fr 50px 1fr 50px 1fr;align-items:stretch}
+.stack5 .box5{display:flex;flex-direction:column;gap:6px;padding:18px 18px}
+.stack5 .box5 h3{font-size:25px;margin:0}
+.stack5 .box5 p{font-size:19px}
+.n5{font:700 18px var(--mono);color:var(--dim)}
+.pp{margin-top:4px}
+.alt{margin-top:auto;border-top:1px dashed var(--line-2);padding-top:10px;font-size:18px;color:var(--muted);line-height:1.32}
+.alt b{color:var(--brown)}
+.ar5{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--blue);font-size:34px;gap:2px}
+.ar5 small{font:600 16px var(--mono);color:var(--blue);text-align:center;line-height:1.2}
+.back{margin-top:22px;display:flex;align-items:center;gap:14px;font-size:22px;color:var(--muted);border:1.5px dashed var(--purple);border-radius:14px;padding:12px 20px;background:var(--purple-soft)}
+.back span{color:var(--purple);font-size:30px}
+/* card contract */
+.cc{display:grid;grid-template-columns:560px 1fr 520px;gap:30px;align-items:start}
+.ccmid{display:flex;flex-direction:column;gap:14px;align-self:center}
+.ccmid .box5 h3{font-size:22px}.ccmid .box5 p{font-size:18px}
+/* voice pipeline */
+.vp .sp b{font-size:22px}
+.vp .sp span .pill{font-size:16px;padding:2px 8px;margin-left:2px}
+.eng3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:26px}
+.eng3 .card{padding:22px 26px}.eng3 .card h3{font-size:26px;margin-bottom:8px}.eng3 .card p{font-size:21px;line-height:1.38}.eng3 .card p b{color:var(--text)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px;font:500 16px/1.35 Inter,sans-serif;color:var(--jm-ink)}
+.g2 b{color:var(--jm-ink-strong)}
+/* size pass */
+.pc1 .vis{height:250px}.pc1 p{font-size:24px}.pc1 h3{font-size:32px}
+.stx p{font-size:22px}
+.side .card p{font-size:21px}.side .src,.src{font-size:18px}
+.tvv{gap:30px}.tvv .steps .sp{padding:20px 20px}.tvv .steps .sp > b{font-size:26px}.tvv .steps .sp > span{font-size:21px}
+.tvv .lane .who{font-size:26px}.mpost h3{font-size:28px}.mpost p{font-size:22px}
+.bestfor .card h3{font-size:28px}.bestfor .card p{font-size:24px}
+.ease .card p{font-size:21px}.ease .card h3{font-size:25px}
+.have.tight .row p{font-size:22px}
+.stack5 .box5 h3{font-size:28px}.stack5 .box5 p{font-size:21px}.alt{font-size:20px}.back{font-size:24px}
+.stack5 .box5{padding:22px 20px}
+.cc{grid-template-columns:620px 1fr 560px}.code2{font-size:20px}.ccmid .box5 h3{font-size:25px}.ccmid .box5 p{font-size:20px}
+.vp .sp{padding:18px 18px}.vp .sp > b{font-size:24px}.vp .sp > span{font-size:20px}
+.eng3{margin-top:34px}.eng3 .card h3{font-size:28px}.eng3 .card p{font-size:23px}
+.evb .have .row h3{font-size:25px}.evb .have .row p{font-size:20px}.evb .have .row{padding:13px 20px}
+.p1mid .box5 h3{font-size:23px}.p1mid .box5 p{font-size:19px}
+.rpt .r{padding:14px 20px}.rpt .r b{font-size:23px}
+.vp .sp{padding:24px 20px}.vp .sp > b{font-size:26px}.vp .sp > span{font-size:21px}.eng3 .card{padding:28px 30px}.eng3 .card p{font-size:24px}.eng3 .card h3{font-size:30px}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+<main id="deck">
+
+<section class="slide s-title" data-title="Employee Interface">
+  <canvas class="starmap" id="title-starmap" aria-label="Constellation of the employee interface: employees, agent screen and Claude phase 1, card contracts, agent, MCP role kit, MCP servers and Supabase"></canvas>
+  <div class="kicker">JayMax Restaurant Group · Employee interface · Working draft</div>
+  <h1>Employee<br><span class="accent">Interface.</span></h1>
+  <p class="sub">What the screens do: sign in, your day,<br>a workflow, and chat or voice.</p>
+  <div class="brandbar">
+    <div><span class="dot" style="background:var(--blue)"></span>Bert's</div>
+    <div><span class="dot" style="background:var(--brown)"></span>Rudd's</div>
+    <div><span class="dot" style="background:var(--green)"></span>Papa Leone's</div>
+  </div>
+  <p class="meta"><b>Jeff Welch</b> &nbsp;·&nbsp; for Jay &amp; Rudd &nbsp;·&nbsp; Nov 30, 2026</p>
+</section>
+
+<section class="slide" data-title="Design principles">
+  <span class="tag draft">Working draft</span>
+  <div class="kicker"><span class="num">02</span>Design principles</div>
+  <h2>Four rules for every screen.</h2>
+  <div class="prin">
+    <div class="card pc1"><div class="vis jmx"><div class="mini"><div class="strip"></div><div class="mrow"><span class="mark mk-r"></span><b>Today</b></div><div class="mbar"></div><div class="mbar s"></div><div class="mbar"></div><div class="mask"><span>Ask…</span><i class="mic"></i></div></div></div>
+      <div class="pn">01</div><h3>One screen</h3><p>Your day plus a way to talk. Chat is the way in, not the whole screen. No stack of apps.</p></div>
+    <div class="card pc1"><div class="vis jmx vt"><div class="mic xl live"></div><span class="or">or</span><div class="mb tapb">Tap</div></div>
+      <div class="pn">02</div><h3>Voice or tap</h3><p>Talk or tap; both land on the same card. Voice suits wet hands. A write always needs a tap.</p></div>
+    <div class="card pc1"><div class="vis jmx vc"><div class="mc rule c1"><div class="eb">Evening count</div><div class="tt">9 of 12 lines</div></div><div class="mc rule c2"><div class="eb">Evening count</div><div class="tt">9 of 12 lines</div></div></div>
+      <div class="pn">03</div><h3>Same cards everywhere</h3><p>One card contract renders on the phone, the tablet, in chat, and in Claude in phase 1.</p></div>
+    <div class="card pc1"><div class="vis jmx vr"><span class="chp acc">Line cook</span><span class="chp acc">Kitchen mgr</span><span class="chp acc">GM</span><span class="chp acc">Owner</span></div>
+      <div class="pn">04</div><h3>Role-aware</h3><p>The screen and the tools follow your role and store. A cook's agent never sees <span class="mono">release_prep_list</span>.</p></div>
+  </div>
+  <div class="callout green" style="margin-top:26px">Hard line from the proposal: <b>chat and voice never skip a confirmation.</b> The agent pre-fills; the person confirms.</div>
+</section>
+
+<section class="slide" data-title="Entry: sign in">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">03</span>Entry screens · sign in</div>
+  <h2>Sign in once. The account sets the kit.</h2>
+  <div class="frames"><div class="phw"><div class="ph "><div class="scr jmx" data-store="owner"><div class="sbar"><span>6:58</span><span>5G ▮</span></div><div class="hero2"><div class="wm">JMAX</div><p>Sign in with your work account.</p></div>
+<div class="bd" style="gap:12px;padding-top:16px">
+  <div class="fld"><div class="lb">Work email or phone</div><div class="ip">(555) 014-2290</div></div>
+  <div class="mute">We texted a 6-digit code.</div>
+  <div class="code"><i>4</i><i>8</i><i>1</i><i class="cur"></i><i></i><i></i></div>
+  <div class="mb">Sign in</div>
+  <div class="mute ctr">or email me a magic link</div>
+  <div class="mc info" style="margin-top:auto"><div class="tt">Your role comes with you</div><div class="sb2">Prep cook · Rudd's. Stays signed in on your own phone.</div></div>
+</div></div></div><div class="cap"><b>Phone: company account</b>Supabase Auth: SMS or email code, or magic link</div></div><div class="phw"><div class="tf" style="width:700px;height:500px"><div class="scr jmx" data-store="rudds"><div class="sbar"><span>9:12 PM</span><span>Wi-Fi ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · KITCHEN TABLET</div><h4>Who's working?</h4></div></div><div class="bd" style="flex-direction:row;gap:16px;padding:14px 16px">
+  <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+    <div class="mc"><div class="row1"><div><div class="tt">Casey M.</div><div class="sb2">Line cook</div></div><span class="av">CM</span></div></div>
+    <div class="mc"><div class="row1"><div><div class="tt">Jordan P.</div><div class="sb2">Kitchen manager</div></div><span class="av">JP</span></div></div>
+    <div class="mc acc"><div class="row1"><div><div class="tt">Riley T.</div><div class="sb2">Prep cook</div></div><span class="av" style="background:#fff">RT</span></div></div>
+    <div class="mute" style="margin-top:2px">Not listed? Ask a manager.</div>
+  </div>
+  <div style="width:300px;display:flex;flex-direction:column">
+    <div class="tt ctr" style="font:650 18px Inter;color:var(--jm-ink-strong)">Riley, enter your PIN</div>
+    <div class="dots" style="margin-top:10px"><i class="f"></i><i class="f"></i><i class="f"></i><i></i></div>
+    <div class="kp"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>⌫</i><i>0</i><i>✓</i></div>
+  </div>
+</div></div></div><div class="cap"><b>Shared store tablet</b>Tap your name, then a 4–6 digit PIN. A short token (5–15 min) ends on Done or when idle.</div></div><div class="phw"><div class="ph "><div class="scr jmx" data-store="owner"><div class="sbar"><span>8:40</span><span>5G ▮</span></div><div class="strip" style="background:#8a5a12"></div><div class="hd"><div class="t"><div class="eb" style="color:var(--jm-warn)">Personal account</div><h4>Restricted agent</h4></div></div>
+<div class="bd">
+  <div class="mc warn"><div class="tt">Read-only</div><div class="sb2">An owner's own Claude, ChatGPT or Grok, over MCP only. No writes, no wages, no sensitive items.</div></div>
+  <div class="bu">Release tomorrow's prep list.</div>
+  <div class="ba">I can't do that from a personal account. Here is the draft to read. Use the JMax screen with your work account to release it.</div>
+  <div class="mc"><div class="ln"><span>Read prep sheet, SOPs</span><span class="chp ok">Yes</span></div><div class="ln"><span>Submit or release</span><span class="chp bad">No</span></div></div>
+</div></div></div><div class="cap"><b>Personal account</b>Restricted, per Jeff’s rule in the Prep &amp; Bulk deck</div></div></div>
+</section>
+
+<section class="slide" data-title="Entry: today by role">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">04</span>Entry screens · home</div>
+  <h2>The same Today screen, by role.</h2>
+  <div class="frames" style="gap:30px"><div class="phw"><div class="ph "><div class="scr jmx" data-store="rudds"><div class="sbar"><span>7:52</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · TUE DEC 1</div><h4>Morning, Riley</h4></div><div class="av">RT</div></div><div class="bd">
+  <div class="mc acc"><div class="row1"><div><div class="tt">Prep until 11, then Grill</div><div class="sb2">7:00 AM – 3:00 PM</div></div></div></div>
+  <div class="mc rule"><div class="row1"><div class="tt">Assigned prep</div><span class="chp acc">3 lines</span></div>
+    <div class="ln" style="margin-top:4px"><span>Pizza sauce</span><span class="q">2 batches</span></div>
+    <div class="ln"><span>Garlic butter</span><span class="q">1 batch</span></div>
+    <div class="ln"><span>Diced onion</span><span class="q">4 qt</span></div></div>
+  <div class="mc"><div class="row1"><div><div class="eb">Coming up</div><div class="tt">Catering pickup, 4:30 PM</div></div></div></div>
+</div><div class="ask"><div class="in">Ask JMAX…</div><div class="mic"></div></div></div></div><div class="cap"><b>Line cook</b>Own shift, assigned prep, duties</div></div><div class="phw"><div class="ph "><div class="scr jmx" data-store="rudds"><div class="sbar"><span>8:05</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · KITCHEN</div><h4>Evening, Jordan</h4></div><div class="av">JP</div></div><div class="bd">
+  <div class="mc warn"><div class="row1"><div class="tt">Evening count</div><span class="chp warn wh">2 missing</span></div><div class="sb2">10 of 12 lines counted</div></div>
+  <div class="mc acc"><div class="row1"><div><div class="tt">Prep plan draft</div><div class="sb2">7 lines for Tuesday</div></div><span class="chp acc wh">Review</span></div></div>
+  <div class="mc"><div class="row1"><div><div class="tt">1 flag waiting</div><div class="sb2">Pulled pork count is 3× usual</div></div></div></div>
+  <div class="mc"><div class="row1"><div><div class="tt">Close duties</div><div class="sb2">2 of 4 ready to verify</div></div><span class="chp">Close</span></div></div>
+</div><div class="ask"><div class="in">Ask JMAX…</div><div class="mic"></div></div></div></div><div class="cap"><b>Kitchen manager</b>Counts, prep plan, release, flags</div></div><div class="phw"><div class="ph "><div class="scr jmx" data-store="owner"><div class="sbar"><span>9:30</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">OWNER · ALL STORES</div><h4>Today</h4></div><div class="av">JW</div></div><div class="bd">
+  <div class="mc"><div class="ln"><span><span class="mark mk-b"></span>&nbsp; Bert's</span><span class="chp ok">All clear</span></div>
+    <div class="ln"><span><span class="mark mk-r"></span>&nbsp; Rudd's</span><span class="chp warn">2 need you</span></div>
+    <div class="ln"><span><span class="mark mk-p"></span>&nbsp; Papa Leone's</span><span class="chp">No data yet</span></div>
+    <div class="ln"><span><span class="mark mk-k"></span>&nbsp; Bulk prep</span><span class="chp info">Manifest sent</span></div></div>
+  <div class="mc rule"><div class="tt">Bert's to accept delivery</div><div class="sb2">Shortfall goes to Still owed</div></div>
+  <div class="mc"><div class="tt">Nightly prep digest</div><div class="sb2">Plan vs made, open flags</div></div>
+</div><div class="ask"><div class="in">Ask JMAX…</div><div class="mic"></div></div></div></div><div class="cap"><b>GM / owner</b>One store, or every store</div></div>
+    <div class="side" style="max-width:520px;align-self:center">
+      <div class="card"><h3>What stays the same</h3><p>Header, Today cards, and the <b>Ask JMAX</b> bar with the mic. Store colour from jmax-ui.</p></div>
+      <div class="card"><h3>What changes</h3><p>Which cards appear, and which tools the agent can call. Missing or stale data stays visible: <b>never a false "All clear."</b></p></div>
+      <div class="src"><b>Source:</b> the four role homes in Rudd-Operations-App (Owner, GM, Department manager, Frontline); Companion My Day and Ask JMAX. Names are jmax-ui sample names.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Workflow 1: evening count">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">05</span>Workflow · Prep &amp; Bulk run</div>
+  <h2>Step 1 · The evening count card.</h2>
+  <div class="frames" style="gap:56px"><div class="phw"><div class="ph "><div class="scr jmx" data-store="rudds"><div class="sbar"><span>9:12</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · MON NOV 30</div><h4>Evening count</h4></div><span class="chp acc" style="margin-right:4px">9 / 12</span><div class="av">JP</div></div><div class="bd" style="gap:8px">
+  <div class="mc">
+    <div class="ln"><span>Pizza sauce<br><span class="mu">par 6 qt</span></span><span class="stp"><i>−</i><b>2.5</b><i>+</i></span></div>
+    <div class="ln"><span>Mac sauce<br><span class="mu">par 4 qt</span></span><span class="stp"><i>−</i><b>1</b><i>+</i></span></div>
+    <div class="ln"><span>Garlic butter<br><span class="mu">not counted</span></span><span class="stp"><i>−</i><b>—</b><i>+</i></span></div>
+  </div>
+  <div class="mc warn"><div class="ln" style="padding-top:0"><span>Pulled pork<br><span class="mu">par 10 lb</span></span><span class="stp fl"><i>−</i><b>32</b><i>+</i></span></div>
+    <div class="sb2" style="color:var(--jm-ink)">32 lb is about 3× usual. What happened?</div>
+    <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><span class="chp wh">Typo: 3.2</span><span class="chp wh">Extra batch</span><span class="chp wh">Other…</span></div></div>
+  <div class="mb dis" style="margin-top:auto">Review &amp; submit</div>
+</div></div></div><div class="cap"><b>Card: Evening prep count</b>Inventory: saveCountEntry, submitCount</div></div>
+    <div class="side" style="max-width:1000px">
+      <div class="label">Card states</div>
+      <div class="states">
+        <div class="stx"><span class="jmx"><span class="chp acc">Pre-filled</span></span><p><b>Agent drafts</b> from what you said or last night's pattern. Nothing is saved to Inventory yet.</p></div>
+        <div class="stx"><span class="jmx"><span class="chp warn">Flagged</span></span><p><b>A number looks off</b> (vs history or par, odd unit, big variance). It asks for a reason. Normal lines pass.</p></div>
+        <div class="stx"><span class="jmx"><span class="chp info">Reviewed</span></span><p><b>You confirm the reviewed count</b> with one tap: <span class="mono">confirmed: true</span>.</p></div>
+        <div class="stx"><span class="jmx"><span class="chp ok">Posted</span></span><p><b>Inventory records it</b> under your name: <span class="mono">submit_count</span> with the closer's token.</p></div>
+      </div>
+      <div class="src"><b>Source:</b> card 2 of the eight pilot cards (agent-first proposal); card-action validation (front-end architecture plan, Nov 30). Quantities are samples.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Workflow 2: prep list and release">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">06</span>Workflow · Prep &amp; Bulk run</div>
+  <h2>Step 2 · Prep list, then release.</h2>
+  <div class="frames" style="gap:40px;align-items:flex-start"><div class="phw"><div class="tf" style="width:860px;height:500px"><div class="scr jmx" data-store="rudds"><div class="sbar"><span>9:12 PM</span><span>Wi-Fi ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · PREP PLAN · TUE DEC 1</div><h4>Draft prep list</h4></div><span class="chp warn" style="margin-right:6px">Draft</span><div class="av">JP</div></div><div class="bd" style="padding:12px 16px">
+  <div class="mc info"><div class="sb2" style="margin:0;color:var(--jm-ink)"><b>need = target − on hand − incoming</b>, rounded up to whole batches</div></div>
+  <div class="tbx">
+    <div class="tr2 h" style="grid-template-columns:1.6fr .8fr .9fr .8fr 1fr 1.2fr"><span>Item</span><span>Target</span><span>On hand</span><span>In</span><span>Make</span><span>Assign</span></div>
+    <div class="tr2" style="grid-template-columns:1.6fr .8fr .9fr .8fr 1fr 1.2fr"><b>Pizza sauce</b><span>6 qt</span><span>2.5</span><span>0</span><b>2 batches</b><span class="chp acc">Riley T.</span></div>
+    <div class="tr2" style="grid-template-columns:1.6fr .8fr .9fr .8fr 1fr 1.2fr"><b>Mac sauce</b><span>4 qt</span><span>1</span><span>0</span><b>1 batch</b><span class="chp acc">Riley T.</span></div>
+    <div class="tr2" style="grid-template-columns:1.6fr .8fr .9fr .8fr 1fr 1.2fr"><b>Garlic butter</b><span>3 lb</span><span>0.5</span><span>0</span><b>1 batch</b><span class="chp acc">Casey M.</span></div>
+    <div class="tr2" style="grid-template-columns:1.6fr .8fr .9fr .8fr 1fr 1.2fr"><b>Pulled pork</b><span>10 lb</span><span>3.2</span><span>0</span><b>1 batch</b><span class="chp">Unassigned</span></div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chp ok">Count is from today</span><span class="chp ok">No missing counts</span><span class="chp warn">1 line unassigned</span></div>
+</div></div></div><div class="cap"><b>Card: Prep plan (tablet)</b>Inventory: generatePrepList, updatePrepList</div></div><div class="phw"><div class="ph "><div class="scr jmx" data-store="rudds"><div class="sbar"><span>9:20</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · PREP PLAN</div><h4>Release Tuesday's list?</h4></div><div class="av">JP</div></div><div class="bd">
+  <div class="mc"><div class="ln"><span>Lines</span><span class="q">7</span></div><div class="ln"><span>Cooks assigned</span><span class="q">3</span></div><div class="ln"><span>Blockers</span><span class="chp ok">None</span></div></div>
+  <div class="mc acc"><div class="ck on" style="padding:0"><i>✓</i><span style="text-decoration:none;color:var(--jm-ink)">I reviewed the list and the assignments</span></div></div>
+  <div class="mute">Each cook gets their Assigned prep card when you release.</div>
+  <div class="mb" style="margin-top:auto">Release prep list</div>
+  <div class="mb sec">Back to draft</div>
+</div></div></div><div class="cap"><b>Approve &amp; release</b>KM or BPM only · releasePrepList</div></div>
+    <div class="side" style="max-width:440px;align-self:center">
+      <div class="states">
+        <div class="stx" style="grid-template-columns:1fr"><span class="jmx"><span class="chp warn">Draft</span></span><p>The agent drafts the sheet from the submitted count. Blockers show on the card.</p></div>
+        <div class="stx" style="grid-template-columns:1fr"><span class="jmx"><span class="chp ok">Released</span></span><p>Needs a person's tap and <span class="mono">confirmed: true</span>. A cook's screen never shows this button.</p></div>
+      </div>
+      <div class="src"><b>Source:</b> card 3, Prep plan; the Prep &amp; Bulk agent's release step.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Workflow 3: make it and the manifest">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">07</span>Workflow · Prep &amp; Bulk run</div>
+  <h2>Step 3 · Make it, then the manifest.</h2>
+  <div class="frames" style="gap:36px"><div class="phw"><div class="ph "><div class="scr jmx" data-store="rudds"><div class="sbar"><span>10:41</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · ASSIGNED PREP</div><h4>Pizza sauce</h4></div><div class="av">RT</div></div><div class="bd">
+  <div class="mc rule"><div class="row1"><span class="tt">Plan: 2 batches</span><span class="chp ok">Recipe approved</span></div><div class="sb2">Recipe card shows the approved version, with yield and shelf life.</div></div>
+  <div class="mc"><div class="ln" style="padding:0"><span class="tt">Made</span><span class="stp"><i>−</i><b>1</b><i>+</i></span></div></div>
+  <div class="mc warn"><div class="tt">1 of 2 made. Why?</div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><span class="chp wh">Out of tomatoes</span><span class="chp wh">Ran out of time</span><span class="chp wh">Other…</span></div></div>
+  <div class="mb ok" style="margin-top:auto">Mark done</div>
+</div></div></div><div class="cap"><b>Card: Assigned prep</b>Only the assigned cook · completeTask</div></div><div class="phw"><div class="ph "><div class="scr jmx" data-store="bulk"><div class="sbar"><span>2:05</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">BULK · MANIFEST</div><h4>To Bert's · Tue</h4></div><span class="chp info" style="margin-right:6px">Draft</span><div class="av">BP</div></div><div class="bd">
+  <div class="mc rule"><div class="ln"><span>Pizza sauce</span><span class="q">4 qt</span></div><div class="ln"><span>Mac sauce</span><span class="q">2 qt</span></div><div class="ln"><span>Pulled pork</span><span class="q">8 lb</span></div><div class="ln"><span class="mu">Costed at sender's latest cost</span><span class="q">$ •••</span></div></div>
+  <div class="mc"><div class="tt">Held at Rudd's</div><div class="sb2">Garlic butter, 1 batch</div></div>
+  <div class="mc"><div class="tt">Bert's accepts what arrived</div><div class="sb2">Any shortfall goes to Still owed</div></div>
+  <div class="mb" style="margin-top:auto">Sign off &amp; send</div>
+</div></div></div><div class="cap"><b>Card: Manifest</b>BPM sends · Bert’s KM accepts</div></div>
+    <div class="side" style="max-width:760px;align-self:center">
+      <div class="label">One state vocabulary on every card <span class="pill pr">proposed</span></div>
+      <div class="jmx stvoc">
+        <span class="chp acc">Pre-filled</span><span class="chp warn">Draft</span><span class="chp warn">Flagged</span><span class="chp info">Reviewed</span>
+        <span class="chp ok">Posted</span><span class="chp ok">Released</span><span class="chp info">Sent</span><span class="chp ok">Accepted</span>
+        <span class="chp bad">Still owed</span><span class="chp">Queued offline</span>
+      </div>
+      <div class="card"><h3>Same pattern each step</h3><p>The agent <b>drafts and checks</b>. A person <b>taps</b> to post. The card shows what happens next and to whom.</p></div>
+      <div class="src"><b>Source:</b> card 4, Assigned prep (reason required when actual differs from plan); manifest, receipt and Still owed from the Prep &amp; Bulk agent deck. Quantities are samples; costs hidden.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Chat and voice">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">08</span>Chat · voice alternative</div>
+  <h2>Same task, by voice.</h2>
+  <div class="frames" style="gap:40px"><div class="phw"><div class="ph "><div class="scr jmx" data-store="rudds"><div class="sbar"><span>9:14</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · ASK JMAX</div><h4>Evening count</h4></div><div class="av">JP</div></div><div class="bd" style="gap:9px">
+  <div class="bu"><div class="vl"><span class="wave"><i style="height:6px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:7px"></i><i style="height:15px"></i><i style="height:10px"></i><i style="height:5px"></i></span>&nbsp;Voice · 0:09</div>Pizza sauce two and a half, mac one, garlic butter none, pork three point two.</div>
+  <div class="ba">4 lines filled. Nothing unusual. Check, then Submit.</div>
+  <div class="mc rule"><div class="row1"><span class="tt">Evening prep count</span><span class="chp acc">Pre-filled</span></div>
+    <div class="g2"><span>Pizza sauce <b>2.5</b></span><span>Mac sauce <b>1</b></span><span>Garlic butter <b>0</b></span><span>Pulled pork <b>3.2</b></span></div>
+    <div class="btns" style="margin-top:8px"><div class="mb sm sec">Edit</div><div class="mb sm">Submit</div></div></div>
+</div><div class="ask"><div class="in">Hold the mic to talk</div><div class="mic live"></div></div></div></div><div class="cap"><b>Chat and voice</b>The reply carries the same card</div></div><div class="phw"><div class="ph "><div class="scr jmx" data-store="rudds"><div class="sbar"><span>10:02</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · ASK JMAX</div><h4>Quick question</h4></div><div class="av">RT</div></div><div class="bd" style="gap:9px">
+  <div class="bu"><div class="vl"><span class="wave"><i style="height:6px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:7px"></i><i style="height:15px"></i></span>&nbsp;Voice · 0:03</div>Mac sauce ratio?</div>
+  <div class="ba">From the approved Mac Sauce recipe, latest version. I'll open the recipe card.</div>
+  <div class="mc rule"><div class="row1"><span class="tt">Mac Sauce</span><span class="chp ok">Approved</span></div><div class="sb2">Recipe card: ingredients, steps, yield, shelf life. Cites the version.</div><div class="btns" style="margin-top:8px"><div class="mb sm sec">Read aloud</div></div></div>
+  <div class="rcpt">✓ Earlier: count posted · 9:14 PM</div>
+</div><div class="ask"><div class="in">Ask JMAX…</div><div class="mic"></div></div></div></div><div class="cap"><b>Answers cite the source</b>Brain MCP: approved versions only</div></div>
+    <div class="side" style="max-width:640px;align-self:center">
+      <div class="have tight">
+        <div class="row"><div class="ic sc">1</div><p><b>Hold the mic</b> and talk. Let go to send.</p></div>
+        <div class="row"><div class="ic sc">2</div><p><b>See what it heard.</b> The transcript shows first; fix it by voice or by tap.</p></div>
+        <div class="row"><div class="ic sc">3</div><p><b>The agent fills the same card</b> the tap path uses, and runs the same checks.</p></div>
+        <div class="row"><div class="ic sc">4</div><p><b>You tap Submit.</b> Voice can fill a card; only a tap posts it.</p></div>
+        <div class="row"><div class="ic sc">5</div><p><b>Optional read-back</b> for hands-busy moments.</p></div>
+      </div>
+      <div class="src"><b>Source:</b> proposal (voice suits the kitchen; agent pre-fills, employee confirms); "Mac sauce ratio?" trigger from the Prep &amp; Bulk deck. Push-to-talk and read-back are <b>proposed</b>.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Tap versus voice">
+  <div class="kicker"><span class="num">09</span>Tap versus voice</div>
+  <h2>Tap or talk. Same card, same post.</h2>
+  <div class="tvv">
+    <div class="lane"><div class="who c-blue">Tap</div>
+      <div class="steps"><div class="sp"><b>Open the card</b><span>From Today</span></div><div class="ar">→</div><div class="sp"><b>Step each line</b><span>− / + or keypad</span></div><div class="ar">→</div><div class="sp"><b>Pick a reason</b><span>Only if flagged</span></div><div class="ar">→</div><div class="sp" style="flex:1.3"><div class="jmx" style="display:flex"><div class="mc rule" style="width:100%"><div class="row1"><span class="tt">Evening count</span><span class="chp info">Reviewed</span></div><div class="sb2">Same card, same 4 lines</div></div></div></div></div></div>
+    <div class="lane"><div class="who c-purple">Voice</div>
+      <div class="steps"><div class="sp" style="border-top-color:var(--purple)"><b>Hold the mic</b><span>Anywhere on screen</span></div><div class="ar">→</div><div class="sp" style="border-top-color:var(--purple)"><b>Say the counts</b><span>One breath, any order</span></div><div class="ar">→</div><div class="sp" style="border-top-color:var(--purple)"><b>Answer a flag</b><span>"Typo, three point two"</span></div><div class="ar">→</div><div class="sp" style="flex:1.3;border-top-color:var(--purple)"><div class="jmx" style="display:flex"><div class="mc rule" style="width:100%"><div class="row1"><span class="tt">Evening count</span><span class="chp info">Reviewed</span></div><div class="sb2">Same card, same 4 lines</div></div></div></div></div></div>
+    <div class="merge"><div class="mline"></div><div class="box5 green mpost"><h3>Tap Submit → <span class="mono">submit_count</span></h3><p>Same validation, same posting function, same audit row. The log notes whether it came from chat, voice or a card.</p></div></div>
+    <div class="bestfor">
+      <div class="card"><h3 class="c-blue">Tap is best for</h3><p>A loud line · exact numbers · a quiet review before Submit · managers at the tablet</p></div>
+      <div class="card"><h3 class="c-purple">Voice is best for</h3><p>Wet or gloved hands · walking the walk-in · quick questions ("Mac sauce ratio?") · reading a list back</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Switching between voice and cards">
+  <div class="kicker"><span class="num">10</span>Ease of use</div>
+  <h2>Switch between voice and tap mid-task.</h2>
+  <div class="frames" style="gap:40px;align-items:center">
+    <div class="ease">
+      <div class="card"><h3>Push-to-talk <span class="pill pr">proposed</span></h3><p>Hold the mic, talk, let go. No always-on listening in a loud kitchen.</p></div>
+      <div class="card"><h3>Confirm by tap</h3><p>Voice can fill and fix a card. <b>Every write needs a tap</b>; chat never skips a confirmation.</p></div>
+      <div class="card"><h3>Kitchen mode <span class="pill pr">proposed</span></h3><p>One line at a time, big type, optional read-back. The same card, just larger.</p></div>
+      <div class="card"><h3>Large targets</h3><p>jmax-ui sizes: <b>52 px</b> phone action, <b>48 px</b> phone stepper, <b>44 px</b> minimum touch target.</p></div>
+    </div>
+    <div class="phw"><div class="ph "><div class="scr jmx" data-store="rudds"><div class="sbar"><span>9:10</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">Kitchen mode</div><h4 style="font-size:24px">Evening count</h4></div><span class="chp acc">4 / 12</span></div>
+<div class="bd" style="gap:14px;padding:16px 14px">
+  <div class="mc rule" style="padding:16px"><div class="eb">Next line</div><div style="font:800 34px/1.1 Inter;color:var(--jm-ink-strong);margin-top:4px">Diced onion</div><div class="sb2" style="font-size:18px">par 6 qt · say it or tap it</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px"><div class="kbig">−</div><div style="font:800 44px Inter;color:var(--jm-ink-strong)">4</div><div class="kbig">+</div></div></div>
+  <div class="mute ctr" style="font-size:17px">"Onion four, peppers two"</div>
+  <div style="display:flex;justify-content:center"><div class="mic xl live"></div></div>
+  <div class="mb" style="height:60px;font-size:20px;margin-top:auto">Next line</div>
+</div></div></div><div class="cap"><b>Hands-busy kitchen mode</b>One line at a time, big targets</div></div>
+    <div class="side" style="max-width:470px">
+      <div class="label">One count, both ways</div>
+      <div class="have tight">
+        <div class="row"><div class="ic sc">✋</div><p><b>Taps</b> lines 1–3 on the card.</p></div>
+        <div class="row"><div class="ic pr">🎙</div><p><b>Hands full:</b> "Onion four, peppers two." Lines 4–5 fill.</p></div>
+        <div class="row"><div class="ic tb">!</div><p><b>A flag</b> opens; she taps a reason chip.</p></div>
+        <div class="row"><div class="ic ok">✓</div><p><b>Taps Submit.</b> Nothing lost in the switch.</p></div>
+      </div>
+      <div class="src">The card holds the state, not the chat, so either input picks up where the other stopped.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Daily notes, events and tasks">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">11</span>Daily notes · events · tasks</div>
+  <h2>Your day: shift, tasks, notes, events.</h2>
+  <div class="frames" style="gap:40px"><div class="phw"><div class="ph "><div class="scr jmx" data-store="rudds"><div class="sbar"><span>6:55</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · TUE DEC 1 · 7–3</div><h4>Prep, then Grill at 11</h4></div><div class="av">RT</div></div><div class="bd" style="gap:8px">
+  <div class="mc"><div class="eb">Overnight handoff</div><div class="sb2" style="color:var(--jm-ink)">"Walk-in door sticks. Pork is on the top shelf." Casey M.</div></div>
+  <div class="mc"><div class="row1"><span class="tt">Your duties</span><span class="chp">1 of 3</span></div>
+    <div class="ck on"><i>✓</i><span>Wipe down the line</span></div><div class="ck"><i></i><span>Label and date prep</span></div><div class="ck"><i></i><span>Temp check, walk-in</span></div></div>
+  <div class="mc info"><div class="eb" style="color:var(--jm-info)">Announcement</div><div class="sb2" style="color:var(--jm-ink)">Pizza sauce: the approved recipe is the one in use.</div></div>
+  <div class="mc acc"><div class="row1"><div><div class="eb">Event</div><div class="tt">Catering pickup, 4:30 PM</div></div></div></div>
+</div></div></div><div class="cap"><b>Today feed</b>Shift, handoff, duties, notes, events</div></div><div class="phw"><div class="ph "><div class="scr jmx" data-store="rudds"><div class="sbar"><span>6:56</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · MY WEEK</div><h4>Nov 30 – Dec 6</h4></div><div class="av">RT</div></div><div class="bd" style="gap:9px">
+  <div class="week"><div class="dc "><span>Mon</span><b>30</b><i>—</i></div><div class="dc sel"><span>Tue</span><b>1</b><i>7–3</i></div><div class="dc "><span>Wed</span><b>2</b><i>7–3</i></div><div class="dc off"><span>Thu</span><b>3</b><i>Off</i></div><div class="dc "><span>Fri</span><b>4</b><i>11–9</i></div><div class="dc dr"><span>Sat</span><b>5</b><i>11–9</i></div><div class="dc off"><span>Sun</span><b>6</b><i>Off</i></div></div>
+  <div class="mc"><div class="ln" style="padding-top:0"><span>Shifts</span><span class="q">4</span></div><div class="ln"><span>Scheduled</span><span class="q">32 h</span></div><div class="ln"><span>Saturday</span><span class="chp warn">Draft</span></div></div>
+  <div class="mc rule"><div class="eb">Tue Dec 1</div><div class="tt">Prep, then Grill</div><div class="sb2">Starts 7:00 AM. Toast stays the time clock.</div></div>
+  <div class="mc"><div class="row1"><span class="tt">How was your shift?</span><span class="chp">Later</span></div><div style="display:flex;gap:6px;margin-top:6px"><span class="chp ok">Good</span><span class="chp">Okay</span><span class="chp bad">Rough</span></div></div>
+</div></div></div><div class="cap"><b>My week</b>Read-only schedule</div></div>
+    <div class="side" style="max-width:620px;align-self:center">
+      <div class="card"><h3>Today's shift and assignments</h3><p>Card 1. Read-only: the shift, up to three open duties, the next shifts, station guides. It opens the other cards.</p></div>
+      <div class="card"><h3>My week schedule</h3><p>Card 7. Read-only; draft shifts are marked. Swaps and time off stay out of the pilot.</p></div>
+      <div class="card"><h3>Say "What's my day?"</h3><p>Voice can narrate the Today card. Notes and handoffs come from Companion's Overnight handoff and inbox.</p></div>
+      <div class="src"><b>Source:</b> eight pilot cards (cards 1 and 7); shift check-ins listed as a later card; Companion labels from Rudd-Operations-App.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Manager reporting">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">12</span>Reporting</div>
+  <h2>What a manager sees at the end of the day.</h2>
+  <div class="frames" style="gap:44px"><div class="phw"><div class="tf" style="width:960px;height:500px"><div class="scr jmx" data-store="rudds"><div class="sbar"><span>10:30 PM</span><span>Wi-Fi ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · KITCHEN · MON NOV 30</div><h4>Tonight at a glance</h4></div><div class="av">JP</div></div><div class="bd" style="padding:14px 16px;gap:12px">
+  <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+    <div class="tile"><div class="l">Counts in</div><div class="v">10/12</div><div class="s warn">2 missing</div></div>
+    <div class="tile"><div class="l">Prep done</div><div class="v">14/18</div><div class="s">4 still held</div></div>
+    <div class="tile"><div class="l">Flags open</div><div class="v">2</div><div class="s warn">1 has no reason</div></div>
+    <div class="tile"><div class="l">Closes ready</div><div class="v">3/4</div><div class="s ok">Verify next</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:12px;flex:1;min-height:0">
+    <div class="mc" style="flex:1"><div class="row1"><span class="tt">Needs you</span><span class="chp warn">3</span></div>
+      <div class="ln" style="margin-top:4px"><span>Pulled pork 32 lb vs par 10</span><span class="chp warn">Variance</span></div>
+      <div class="ln"><span>Pizza sauce 1 of 2 made</span><span class="chp info">Reason given</span></div>
+      <div class="ln"><span>Shift checkout: 2 tasks open</span><span class="chp bad">Blocked</span></div></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="mc rule"><div class="tt">Morning prep brief</div><div class="sb2">Sheet, check-first items, batch age, Toast projection</div></div>
+      <div class="mc"><div class="tt">Nightly digest</div><div class="sb2">Plan vs made, open flags</div></div>
+    </div>
+  </div>
+</div></div></div><div class="cap"><b>Kitchen manager, store tablet</b>The same cards, a wider grid</div></div>
+    <div class="side" style="max-width:640px">
+      <div class="label">Reports, by channel (from the Prep &amp; Bulk deck)</div>
+      <div class="rpt">
+        <div class="r"><b>Morning prep brief</b><span class="pill bl">Card</span></div>
+        <div class="r"><b>Variance prompt</b><span class="pill bl">Card / chat</span></div>
+        <div class="r"><b>Escalation (KM, then GM or OPS)</b><span class="pill tb">Alert</span></div>
+        <div class="r"><b>Manifest</b><span class="pill bl">Card + PDF</span></div>
+        <div class="r"><b>Nightly prep digest</b><span class="pill ex">Digest</span></div>
+        <div class="r"><b>Weekly prep review</b><span class="pill pr">Proposed</span></div>
+      </div>
+      <div class="src">Escalation ladder is an example, not yet policy: unit mismatch auto-fixed; over 10% variance asks for a reason; beyond that goes to the KM or BPM.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Phase 1 via Claude versus the target screen">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">13</span>The Claude question</div>
+  <h2>Phase 1 via Claude. Then our own screen.</h2>
+  <div class="p1grid">
+    <div class="phw"><span class="p1">Phase 1: via Claude</span><div class="win cl" style="width:800px;height:600px"><div class="tb3"><i></i><i></i><i></i><span style="margin-left:8px">Chat · JMax connector on</span></div>
+<div class="msgs">
+  <div class="um">Show me tonight's prep count for Rudd's.</div>
+  <div class="tool">⚙ Used JMax: <span class="mono" style="font-size:16px">get_count_session</span></div>
+  <div class="appbox"><div class="al">JMax app, inline (MCP Apps, sandboxed frame)</div>
+    <div class="jmx" data-store="rudds" style="display:flex"><div class="mc rule" style="width:100%"><div class="row1"><span class="tt">Evening prep count · Rudd's</span><span class="chp warn">2 missing</span></div>
+      <div class="ln" style="margin-top:4px"><span>Pizza sauce</span><span class="q">2.5 qt</span></div><div class="ln"><span>Garlic butter</span><span class="chp">Not counted</span></div><div class="ln"><span>Pulled pork</span><span class="chp warn">3× usual</span></div>
+      <div class="btns" style="margin-top:8px"><div class="mb sm sec">Open in JMax</div><div class="mb sm">Ask the closer</div></div></div></div></div>
+  <div class="am">Two lines still need counts, and pulled pork looks high. Want me to ask the closer for a reason?</div>
+</div><div class="cin"><span>Reply…</span><span>🎙</span></div></div><div class="cap" style="max-width:800px">Generic chat frame, not the real product. <b style="display:inline;font-size:19px">Proposed</b> reading of "initially through Claude": the Claude app with the JMax MCP connector, before our screen ships.</div></div>
+    <div class="p1mid">
+      <div class="box5 green"><h3>Stays the same</h3><p>Card contract, MCP role kit, posting functions, audit. Claude models run the agent in both.</p></div>
+      <div class="arrow" style="font-size:44px;justify-content:center;color:var(--green)">⇄</div>
+      <div class="box5 brown"><h3>Phase 1 changes</h3><p>Claude's chat frame and voice; no store-tablet PIN; seats on a JMax-owned Claude account.</p></div>
+      <div class="box5 dash"><h3>Check first</h3><p>Inline cards (MCP Apps) render in Claude on web and desktop. Phone app: test before the kitchen.</p></div>
+    </div>
+    <div class="phw"><span class="p1" style="background:var(--blue-deep)">Target: JMax agent screen</span><div class="phw"><div class="ph sm"><div class="scr jmx" data-store="rudds"><div class="sbar"><span>9:30</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · MON NOV 30</div><h4>Evening count</h4></div><div class="av">JP</div></div><div class="bd">
+  <div class="mc rule"><div class="row1"><span class="tt">Evening prep count</span><span class="chp warn">2 missing</span></div>
+    <div class="ln" style="margin-top:4px"><span>Pizza sauce</span><span class="q">2.5 qt</span></div><div class="ln"><span>Garlic butter</span><span class="chp">Not counted</span></div><div class="ln"><span>Pulled pork</span><span class="chp warn">3× usual</span></div>
+    <div class="btns" style="margin-top:8px"><div class="mb sm sec">Edit</div><div class="mb sm">Ask closer</div></div></div>
+  <div class="mute">Same contract, drawn with jmax-ui on our screen.</div>
+</div><div class="ask"><div class="in">Ask JMAX…</div><div class="mic"></div></div></div></div></div><div class="cap">PWA on jmax-ui · Haiku 5.5, Sonnet when needed</div></div>
+  </div>
+</section>
+
+<section class="slide" data-title="Engineering: the stack">
+  <div class="kicker"><span class="num">14</span>Engineering · the stack</div>
+  <h2>Under the screen: five layers.</h2>
+  <div>
+  <div class="stack5">
+    <div class="box5 blue"><div class="n5">1</div><h3>Screen</h3><p>Agent-screen PWA on jmax-ui: cards, chat, voice. Phones and store tablets.</p><div class="pp"><span class="pill tb">to build</span></div>
+      <div class="alt"><b>Phase 1:</b> the Claude app is the screen, with JMax cards as MCP Apps.</div></div>
+    <div class="ar5">→<small>your token</small></div>
+    <div class="box5 purple"><div class="n5">2</div><h3>Agent service</h3><p>Claude API: Haiku 5.5 by default, Sonnet for judgment. Validates, drafts, posts as you.</p><div class="pp"><span class="pill tb">to build</span></div>
+      <div class="alt"><b>Phase 1:</b> Claude's own loop does this part.</div></div>
+    <div class="ar5">→</div>
+    <div class="box5 green"><div class="n5">3</div><h3>MCP role kit</h3><p>Reads the token, lists only the tools your role is granted. Per-person markdown pack.</p><div class="pp"><span class="pill tb">to build</span></div>
+      <div class="alt"><b>Both phases.</b> The gate does not change.</div></div>
+    <div class="ar5">→</div>
+    <div class="box5 brown"><div class="n5">4</div><h3>MCP servers</h3><p>Inventory (read exists, write to build), Brain (exists), Companion &amp; Scheduling (to build).</p><div class="pp"><span class="pill ex">partly exists</span></div>
+      <div class="alt"><b>Both phases.</b> Each tool can carry a card UI.</div></div>
+    <div class="ar5">→</div>
+    <div class="box5" style="border-color:#C7B6FF"><div class="n5">5</div><h3>Supabase + RLS</h3><p>Posting functions only; row-level security; an audit row for every write.</p><div class="pp"><span class="pill ex">Inventory today</span></div>
+      <div class="alt"><b>Both phases.</b> The record of truth.</div></div>
+  </div>
+  <div class="back"><span>←</span> Cards (JSON), answers, alerts and digests flow back to the same screen</div>
+  <div class="callout brown" style="margin-top:16px">Phase 1 swaps layers 1–2 for the Claude app. Layers 3–5 are built once and kept, so nothing is thrown away.</div>
+  </div>
+</section>
+
+<section class="slide" data-title="Engineering: the card contract">
+  <div class="kicker"><span class="num">15</span>Engineering · the card contract</div>
+  <h2>One card contract, two renderers.</h2>
+  <div class="cc">
+    <div><div class="hdr2"><div class="label">Card the tool returns</div><span class="pill pr">proposed shape</span></div>
+<div class="code2">{
+  <span class="k">"card"</span>: <span class="s">"evening_prep_count"</span>,
+  <span class="k">"version"</span>: <span class="n">1</span>,
+  <span class="k">"state"</span>: <span class="s">"flagged"</span>,
+  <span class="k">"store"</span>: <span class="s">"rudds"</span>,
+  <span class="k">"businessDate"</span>: <span class="s">"2026-11-30"</span>,
+  <span class="k">"lines"</span>: [{ <span class="k">"title"</span>: <span class="s">"Pulled pork"</span>,
+     <span class="k">"par"</span>: <span class="n">10</span>, <span class="k">"unit"</span>: <span class="s">"lb"</span>,
+     <span class="k">"quantity"</span>: <span class="n">32</span>,
+     <span class="k">"flag"</span>: <span class="s">"about 3x usual"</span> }],
+  <span class="k">"actions"</span>: [{ <span class="k">"id"</span>: <span class="s">"count.submit"</span>,
+     <span class="k">"needsTap"</span>: <span class="n">true</span>,
+     <span class="k">"needs"</span>: [<span class="s">"reason"</span>] }],
+  <span class="k">"text"</span>: <span class="s">"2 missing; pork high"</span>
+}</div></div>
+    <div class="ccmid">
+      <div class="box5 blue"><h3>Agent screen</h3><p>React on jmax-ui: <span class="mono">Card</span>, <span class="mono">Stepper</span>, <span class="mono">StatusChip</span>, <span class="mono">CheckRow</span>, <span class="mono">StickyActionBar</span>.</p></div>
+      <div class="box5 brown"><h3>Phase 1: MCP App</h3><p>The same card bundle served as a <span class="mono">ui://</span> resource; Claude draws it in a sandboxed frame.</p></div>
+      <div class="box5 dash"><h3>Any other client</h3><p>Plain <span class="mono">text</span> fallback, so the tool still works without UI.</p></div>
+    </div>
+    <div><div class="hdr2"><div class="label">Tap posts this back</div><span class="pill ex">exists in Companion</span></div>
+<div class="code2">{
+  <span class="k">"requestId"</span>: <span class="s">"uuid"</span>,
+  <span class="k">"locationId"</span>: <span class="s">"store-id"</span>,
+  <span class="k">"actorId"</span>: <span class="s">"auth-person-id"</span>,
+  <span class="k">"action"</span>: <span class="s">"count.submit"</span>,
+  <span class="k">"recordId"</span>: <span class="s">"session-id"</span>,
+  <span class="k">"expectedRevision"</span>: <span class="n">12</span>,
+  <span class="k">"input"</span>: { }
+}</div>
+      <div class="src" style="margin-top:12px">The shared action envelope (Companion's <span class="mono">Command</span>). Actor comes from Supabase Auth, never a typed name. MCP Apps: <span class="mono">_meta.ui.resourceUri</span> links a tool to its UI (MCP blog, Jan 26, 2026).</div></div>
+  </div>
+</section>
+
+<section class="slide" data-title="Engineering: voice, offline and audit">
+  <div class="kicker"><span class="num">16</span>Engineering · voice, offline, audit</div>
+  <h2>Voice in, cards out, every step logged.</h2>
+  <div>
+  <div class="steps vp">
+    <div class="sp" style="border-top-color:var(--purple)"><b>Push-to-talk</b><span>Hold the mic</span></div><div class="ar">→</div>
+    <div class="sp" style="border-top-color:var(--purple)"><b>Speech-to-text</b><span>Vendor to pick <em class="pill pr">proposed</em></span></div><div class="ar">→</div>
+    <div class="sp"><b>Transcript shown</b><span>Editable before it acts</span></div><div class="ar">→</div>
+    <div class="sp"><b>Agent</b><span>Haiku 5.5; Sonnet if flagged or unclear</span></div><div class="ar">→</div>
+    <div class="sp" style="border-top-color:var(--green)"><b>Cards + tap</b><span>Writes post only on a tap</span></div><div class="ar">→</div>
+    <div class="sp" style="border-top-color:var(--purple)"><b>Text-to-speech</b><span>Optional read-back <em class="pill pr">proposed</em></span></div>
+  </div>
+  <div class="eng3">
+    <div class="card"><h3>Offline and PWA</h3><p>A queue holds taps until the connection returns, then sends them through the <b>same agent path and checks</b>. Installs from the browser; no app store.</p></div>
+    <div class="card"><h3>Validation</h3><p><b>Cheap rule checks first</b> (ranges, variance vs history). The model is called only when something is flagged. Enforced on the server.</p></div>
+    <div class="card"><h3>Audit row on every call</h3><p>Who and which agent · chat, voice or card · tool, request id, expected revision · validation result, flag, reason · tokens and cost. Stored in Companion &amp; Scheduling agent logs.</p></div>
+  </div>
+  <div class="src" style="margin-top:16px"><b>Source:</b> front-end architecture plan (offline queue, validation); Prep &amp; Bulk deck (audit fields). The Claude API takes text; speech-to-text and text-to-speech are separate pieces to choose.</div>
+  </div>
+</section>
+
+<section class="slide" data-title="What exists versus what to build">
+  <div class="kicker"><span class="num">17</span>What exists vs what to build</div>
+  <h2>The parts exist. The screen is new.</h2>
+  <div class="evb">
+    <div class="have">
+      <div class="label">Exists · 6</div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>jmax-ui v0.x</h3><p>Tokens, Card, TaskCard, Stepper, CheckRow, StatusChip, Sheet, Toast</p></div></div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>Companion screens</h3><p>My Day, Ask JMAX, My week, close forms. Local preview, never deployed</p></div></div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>Role homes review</h3><p>Owner, GM, department, frontline. Local, sample people</p></div></div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>Inventory prep API</h3><p>Count, generate, release, complete: live</p></div></div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>Inventory MCP (read) and Brain MCP</h3><p>9 read tools on staging; brain connector live</p></div></div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>Action envelope</h3><p>Companion's Command shape, to keep</p></div></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="have">
+      <div class="label">To build · 6</div>
+      <div class="row"><div class="ic tb">+</div><div><h3>Agent-screen PWA</h3><p><span class="mono">apps/agent-screen</span>, offline queue, kitchen mode</p></div></div>
+      <div class="row"><div class="ic tb">+</div><div><h3>Eight presentational cards</h3><p>Peeled from Companion; snapshot in, action out</p></div></div>
+      <div class="row"><div class="ic pr">?</div><div><h3>Card contract + MCP App bundle</h3><p>One render shape; phase 1 inside Claude <span class="pill pr">proposed</span></p></div></div>
+      <div class="row"><div class="ic tb">+</div><div><h3>Sign-in</h3><p>Supabase Auth on phones; tablet name + PIN</p></div></div>
+      <div class="row"><div class="ic tb">+</div><div><h3>Agent service + role kit</h3><p>Routing, validation, logging; granted tools only</p></div></div>
+      <div class="row"><div class="ic pr">?</div><div><h3>Voice pipeline</h3><p>Speech-to-text, read-back, push-to-talk <span class="pill pr">proposed</span></p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Open questions">
+  <div class="kicker"><span class="num">18</span>Open questions</div>
+  <h2>Eight calls for Jay and Rudd.</h2>
+  <div class="dec q">
+    <div class="d"><div class="box"></div><p>Phase 1 in Claude: whose seats, under a JMax-owned Claude account?<small>Accounts · Jay · Rudd</small></p></div>
+    <div class="d"><div class="box"></div><p>Do inline JMax cards show in Claude's phone app, or web and desktop only? Test first.<small>Phase 1 · Jeff</small></p></div>
+    <div class="d"><div class="box"></div><p>PIN or another sign-in on shared store tablets?<small>Sign-in · Jay · Rudd</small></p></div>
+    <div class="d"><div class="box"></div><p>Which speech-to-text and read-back, tested in a loud kitchen?<small>Voice · Jeff</small></p></div>
+    <div class="d"><div class="box"></div><p>Push-to-talk only, or also a hands-free mode?<small>Voice · Jay · Rudd</small></p></div>
+    <div class="d"><div class="box"></div><p>Can a flagged entry post once a reason is given, or do some need a manager?<small>Validation · Jay · Rudd</small></p></div>
+    <div class="d"><div class="box"></div><p>Tablet token: how long within 5–15 minutes, and the idle timeout?<small>Sign-in · Jeff</small></p></div>
+    <div class="d"><div class="box"></div><p>Monthly model budget per employee (Haiku, Sonnet)?<small>Budget · Jay · Rudd</small></p></div>
+  </div>
+</section>
+
+</main>
+<div id="chrome"><div class="brand"><b>JMax</b> · Employee Interface</div><div id="counter"><span>1</span> / 18</div></div>
+<div id="progress"></div>
+<button class="navbtn" id="prevBtn" aria-label="Previous slide">‹</button>
+<button class="navbtn" id="nextBtn" aria-label="Next slide">›</button>
+</div></div>
+<pre id="check-report" hidden></pre>
+
+<script>
+/* ============ 5. ENGINE JS ============ */
+(function(){
+  var stage=document.getElementById('stage');
+  var slides=[].slice.call(document.querySelectorAll('#deck > .slide'));
+  var counter=document.getElementById('counter'), progress=document.getElementById('progress');
+  var params=new URLSearchParams(location.search);
+  var cur=0, W=1920, H=1080;
+  if(params.has('render')||params.has('check')) document.body.classList.add('render');
+  function fit(){var s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform='scale('+s+')';}
+  function go(n){
+    n=Math.max(0,Math.min(slides.length-1,n));
+    slides[cur].classList.remove('active'); cur=n; slides[cur].classList.add('active');
+    counter.innerHTML='<span>'+(cur+1)+'</span> / '+slides.length;
+    progress.style.width=((cur+1)/slides.length*100)+'%';
+    document.title=(slides[cur].dataset.title||'Slide')+' · JMax Employee Interface';
+    if(location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1));
+    try{window.dispatchEvent(new CustomEvent('deck:change',{detail:{index:cur}}));}catch(e){}
+  }
+  function fromHash(){var n=parseInt((location.hash||'').slice(1),10);return isNaN(n)?0:n-1;}
+  addEventListener('resize',fit);
+  addEventListener('hashchange',function(){go(fromHash());});
+  addEventListener('keydown',function(e){
+    var k=e.key;
+    if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].indexOf(k)>-1){e.preventDefault();go(cur+1);}
+    else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(k)>-1){e.preventDefault();go(cur-1);}
+    else if(k==='Home'){go(0);} else if(k==='End'){go(slides.length-1);}
+  });
+  document.getElementById('prevBtn').addEventListener('click',function(e){e.stopPropagation();go(cur-1);});
+  document.getElementById('nextBtn').addEventListener('click',function(e){e.stopPropagation();go(cur+1);});
+  stage.addEventListener('click',function(e){
+    var r=stage.getBoundingClientRect(); (e.clientX-r.left)<r.width*0.3?go(cur-1):go(cur+1);
+  });
+  var tx=null;
+  addEventListener('touchstart',function(e){tx=e.touches[0].clientX;},{passive:true});
+  addEventListener('touchend',function(e){if(tx===null)return;var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)go(cur+(d<0?1:-1));tx=null;});
+  slides.forEach(function(s){s.classList.remove('active');});
+  slides[0].classList.add('active'); fit(); go(fromHash());
+  window.Deck={go:function(n){go(n-1);},next:function(){go(cur+1);},prev:function(){go(cur-1);},count:slides.length};
+
+  /* ---- QA mode (?check): overflow / clipping / overlap / contrast report ---- */
+  if(params.has('check')){
+    stage.style.transform='none';
+    function lum(c){var m=c.match(/[\d.]+/g).map(Number);var a=[m[0],m[1],m[2]].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*a[0]+.7152*a[1]+.0722*a[2];}
+    function rgba(c){var m=(c.match(/[\d.]+/g)||[0,0,0,0]).map(Number);return {r:m[0],g:m[1],b:m[2],a:m.length>3?m[3]:1};}
+    function bgOf(el){var stack=[];while(el&&el!==document.documentElement){var c=rgba(getComputedStyle(el).backgroundColor);if(c.a>0)stack.push(c);if(c.a>=1)break;el=el.parentElement;}
+      var base={r:10,g:14,b:22};for(var i=stack.length-1;i>=0;i--){var s=stack[i];base={r:s.r*s.a+base.r*(1-s.a),g:s.g*s.a+base.g*(1-s.a),b:s.b*s.a+base.b*(1-s.a)};}return 'rgb('+base.r+','+base.g+','+base.b+')';}
+    var out=[];
+    slides.forEach(function(s,i){
+      s.classList.add('active');
+      var sr=s.getBoundingClientRect(), safeB=sr.top+H-80;
+      s.querySelectorAll('*').forEach(function(el){
+        var r=el.getBoundingClientRect(); if(!r.width||!r.height) return; if(el.classList.contains('starmap')) return;
+        if(el.closest('svg')&&el.tagName.toLowerCase()!=='svg') return;
+        if(r.right>sr.left+W+1||r.left<sr.left-1||r.top<sr.top-1) out.push((i+1)+' OUT-OF-SLIDE '+desc(el));
+        else if(r.bottom>safeB+1 && !el.classList.contains('tag')) out.push((i+1)+' INTO-FOOTER '+desc(el)+' bottom='+Math.round(r.bottom-sr.top));
+        var cs=getComputedStyle(el);
+        if(cs.overflow!=='visible' || /^(P|H1|H2|H3|LI|SPAN|DIV|EM|B)$/.test(el.tagName)){
+          if(el.scrollHeight>el.clientHeight+2&&el.clientHeight>0&&cs.display!=='inline') out.push((i+1)+' V-OVERFLOW '+desc(el)+' '+el.scrollHeight+'>'+el.clientHeight);
+          if(el.scrollWidth>el.clientWidth+2&&el.clientWidth>0&&cs.display!=='inline') out.push((i+1)+' H-OVERFLOW '+desc(el)+' '+el.scrollWidth+'>'+el.clientWidth);
+        }
+        var direct=[].some.call(el.childNodes,function(n){return n.nodeType===3&&n.textContent.trim();});
+        if(direct){var fg=rgba(cs.color),bg=bgOf(el);var L1=lum('rgb('+fg.r+','+fg.g+','+fg.b+')'),L2=lum(bg);var cr=(Math.max(L1,L2)+.05)/(Math.min(L1,L2)+.05);
+          var fs=parseFloat(cs.fontSize); if(cr<4.5) out.push((i+1)+' CONTRAST '+cr.toFixed(2)+' '+desc(el)); if(fs<16) out.push((i+1)+' SMALL-TEXT '+fs+'px '+desc(el));}
+      });
+      // overlap among positioned/card blocks that are siblings
+      var blocks=s.querySelectorAll('.card,.node,.st,.lrow,.pc,.d,.rrow,.callout,.tablet,.tag,h2,.kicker');
+      for(var a=0;a<blocks.length;a++)for(var b=a+1;b<blocks.length;b++){
+        var A=blocks[a],B=blocks[b]; if(A.contains(B)||B.contains(A)) continue;
+        var ra=A.getBoundingClientRect(), rb=B.getBoundingClientRect();
+        var ox=Math.min(ra.right,rb.right)-Math.max(ra.left,rb.left), oy=Math.min(ra.bottom,rb.bottom)-Math.max(ra.top,rb.top);
+        if(ox>2&&oy>2) out.push((i+1)+' OVERLAP '+desc(A)+' x '+desc(B));
+      }
+      if(i!==cur) s.classList.remove('active');
+    });
+    function desc(el){var t=(el.textContent||'').trim().replace(/\s+/g,' ').slice(0,40);return el.tagName.toLowerCase()+(el.className&&typeof el.className==='string'?'.'+el.className.split(' ').join('.'):'')+' "'+t+'"';}
+    var rep=document.getElementById('check-report'); rep.textContent='CHECK-BEGIN\n'+(out.join('\n')||'NO ISSUES')+'\nCHECK-END'; 
+  }
+})();
+</script>
+<script>
+
+/* ============ 6. STARMAP MODULE (reusable: deck title + future landing page) ============
+   JMaxStarmap.mount(canvas, {
+     width, height,            // logical canvas size (px)
+     region:{x,y,w,h},         // where the constellation lives; nodes use 0..1 coords inside it
+     nodes:[...], edges:[...], // optional overrides (defaults = JMax system map)
+     period:8,                 // seconds per seamless loop
+     isActive:()=>bool,        // return false to pause (e.g. slide hidden)
+     dimRect:{x,y,w,h}         // optional area where background stars are dimmed (behind text)
+   }) -> { start(), stop(), drawAt(t), refresh() }
+   URL ?frame=<sec> draws one static frame (QA renders). prefers-reduced-motion => static frame. */
+(function(){
+  var C={blue:'#5B97EE',blueHi:'#9CC2FF',brown:'#D08A57',green:'#68B583',purple:'#A88EF3',white:'#EAF0F8',muted:'#A3AEC3',dim:'#7F8BA3'};
+  var DEFAULT_NODES=[
+    {id:'kb',x:1.015,y:-0.014,r:8,c:'#C7B6FF',label:'Knowledge Base',sub:'jmax-knowledge',lp:'t'},
+    {id:'brain',x:0.900,y:0.131,r:11,c:C.purple,label:'Brain',sub:'SOPs · policies · rules',lp:'b'},
+    {id:'lobe',x:0.700,y:0.050,r:7,c:'#C7B6FF',label:'Employee Lobe',sub:'approved, by role',lp:'t'},
+    {id:'mcp',x:0.579,y:0.300,r:10,c:C.blueHi,label:'MCP tool server',sub:'role kits · permissions',lp:'l'},
+    {id:'agents',x:0.379,y:0.500,r:10,c:C.blue,label:'Agents',sub:'Claude',lp:'tl'},
+    {id:'haiku',parent:'agents',ang:57,dist:74,x:0,y:0,r:5,c:C.blue,label:'Haiku',lp:'b',small:1},
+    {id:'sonnet',parent:'agents',ang:14,dist:84,x:0,y:0,r:5,c:C.purple,label:'Sonnet',lp:'r',small:1},
+    {id:'screen',x:0.171,y:0.700,r:9,c:C.blue,label:'Employee Screen',sub:'chat · voice · cards',lp:'r'},
+    {id:'cook',x:0.465,y:0.968,r:4.5,c:C.brown,label:'Line cook',lp:'r',small:1},
+    {id:'prep',x:0.351,y:1.068,r:4.5,c:C.green,label:'Prep',lp:'b',small:1},
+    {id:'dish',x:0.210,y:1.114,r:4.5,c:C.purple,label:'Dishwasher',lp:'b',small:1},
+    {id:'host',x:0.064,y:1.100,r:4.5,c:C.blue,label:'Host',lp:'b',small:1},
+    {id:'foh',x:-0.067,y:1.028,r:4.5,c:C.green,label:'FOH manager',lp:'l',small:1},
+    {id:'gm',x:-0.163,y:0.908,r:4.5,c:C.brown,label:'GM',lp:'l',small:1},
+    {id:'wadmin',x:-0.050,y:0.589,r:4.5,c:C.purple,label:'Admin',lp:'l',small:1},
+    {id:'woffice',x:0.014,y:0.497,r:4.5,c:C.blue,label:'Office',lp:'l',small:1},
+    {id:'wowner',x:0.108,y:0.444,r:4.5,c:C.blueHi,label:'Owner',lp:'t',small:1},
+    {id:'inv',x:0.921,y:0.450,r:9,c:C.brown,label:'Inventory',sub:'food & stock',lp:'r'},
+    {id:'cs',x:0.700,y:0.700,r:9,c:C.green,label:'Companion & Scheduling',sub:'shifts, tasks, SOPs',lp:'b'},
+    {id:'acct',x:0.950,y:0.781,r:8,c:C.blue,label:'Accounting',sub:'the books',lp:'b'}
+  ];
+  var DEFAULT_GROUPS=[
+    {x:0.564,y:1.076,text:'EMPLOYEES',c:C.dim},
+    {x:0.115,y:0.368,text:'WORKSPACE EMPLOYEES',c:C.dim},
+    {x:.86,y:1.0,text:'DATA HOMES',c:C.dim}
+  ];
+  // f = forward sparks per loop, b = return sparks per loop (integers keep the loop seamless)
+  var DEFAULT_EDGES=[
+    {a:'cook',b:'screen',f:1,b2:1},{a:'prep',b:'screen',f:1,b2:1},{a:'dish',b:'screen',f:1,b2:1},{a:'host',b:'screen',f:1,b2:1},{a:'foh',b:'screen',f:1,b2:1},{a:'gm',b:'screen',f:1,b2:1},
+    {a:'wadmin',b:'screen',f:1,b2:1},{a:'woffice',b:'screen',f:1,b2:1},{a:'wowner',b:'screen',f:1,b2:1},
+    {a:'screen',b:'agents',f:2,b2:1},{a:'agents',b:'haiku',f:1,b2:1},{a:'agents',b:'sonnet',f:1,b2:1},
+    {a:'agents',b:'mcp',f:2,b2:1},{a:'mcp',b:'lobe',f:1,b2:1},{a:'lobe',b:'brain',f:0,b2:1,faint:1},{a:'mcp',b:'brain',f:1,b2:1},{a:'kb',b:'brain',f:1,b2:0},
+    {a:'mcp',b:'inv',f:2,b2:1},{a:'mcp',b:'cs',f:2,b2:1},{a:'inv',b:'acct',f:1,b2:0}
+  ];
+  function rnd(seed){return function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};}
+  function hexA(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+  var TAU=Math.PI*2;
+
+  function mount(canvas,o){
+    o=o||{};
+    var W=o.width||1920,H=o.height||1080,R=o.region||{x:0,y:0,w:W,h:H},P=o.period||8;
+    var nodes=o.nodes||DEFAULT_NODES,edges=o.edges||DEFAULT_EDGES,groups=o.groups||DEFAULT_GROUPS;
+    var isActive=o.isActive||function(){return true;},dim=o.dimRect;
+    var dpr=Math.min(window.devicePixelRatio||1,2),ctx=canvas.getContext('2d');
+    function size(){var sc=(canvas.getBoundingClientRect().width/W)||1;var k=Math.min(2.5,Math.max(1,dpr*sc));canvas.width=W*k;canvas.height=H*k;ctx.setTransform(k,0,0,k,0,0);}
+    size();
+    var byId={};nodes.forEach(function(n,i){n.i=i;byId[n.id]=n;});
+    var rand=rnd(7),stars=[];
+    for(var i=0;i<230;i++){stars.push({x:rand()*W,y:rand()*H,r:rand()*1.3+.3,a:rand()*.5+.15,k:1+Math.floor(rand()*3),p:rand()*TAU,d:rand()*.8+.2});}
+    function pos(n,t){ // gentle bob, integer harmonics -> seamless; satellites (parent/ang/dist) sway around their parent
+      var ph=n.i*1.7;
+      if(n.parent){var q=pos(byId[n.parent],t),a=(n.ang+8*Math.sin(TAU*t/P+ph))*Math.PI/180;return {x:q.x+Math.cos(a)*n.dist,y:q.y+Math.sin(a)*n.dist};}
+      return {x:R.x+n.x*R.w+Math.sin(TAU*t/P+ph)*3,y:R.y+n.y*R.h+Math.cos(TAU*t/P+ph)*3};}
+    function drawAt(t){
+      ctx.clearRect(0,0,W,H);
+      // starfield with slow circular drift (parallax by depth d)
+      var dx=Math.sin(TAU*t/P)*6,dy=Math.cos(TAU*t/P)*4;
+      for(var i=0;i<stars.length;i++){var s=stars[i];var x=s.x+dx*s.d,y=s.y+dy*s.d;
+        var a=s.a*(.55+.45*Math.sin(TAU*s.k*t/P+s.p));
+        if(dim&&x>dim.x&&x<dim.x+dim.w&&y>dim.y&&y<dim.y+dim.h)a*=.3;
+        ctx.fillStyle='rgba(220,230,255,'+a.toFixed(3)+')';ctx.beginPath();ctx.arc(x,y,s.r,0,TAU);ctx.fill();}
+      var pts=nodes.map(function(n){return pos(n,t);});
+      // constellation lines
+      ctx.lineWidth=1.4;
+      edges.forEach(function(e){var A=pts[byId[e.a].i],B=pts[byId[e.b].i];
+        ctx.strokeStyle=e.faint?'rgba(168,142,243,.22)':'rgba(156,194,255,.20)';ctx.setLineDash(e.faint?[4,6]:[]);
+        ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();});
+      ctx.setLineDash([]);
+      // sparks
+      ctx.globalCompositeOperation='lighter';
+      edges.forEach(function(e,ei){var na=byId[e.a],nb=byId[e.b],A=pts[na.i],B=pts[nb.i];
+        spark(A,B,e.f,ei*.137,nb.c===C.purple?C.purple:C.blueHi,1);
+        spark(B,A,e.b2||0,ei*.137+.5,'#FFD8A8',.75);});
+      ctx.globalCompositeOperation='source-over';
+      function spark(A,B,count,off,col,str){
+        for(var k=0;k<count;k++){var u=((t/P)+off+k/count)%1; if(u<0)u+=1;
+          var fade=Math.min(1,u*8,(1-u)*8)*str;
+          for(var j=6;j>=0;j--){var v=u-j*.018;if(v<0)continue;
+            var x=A.x+(B.x-A.x)*v,y=A.y+(B.y-A.y)*v,rr=(j?2.2-j*.25:3.2);
+            ctx.fillStyle=hexA(col,(j?.35*(1-j/7):1)*fade);ctx.beginPath();ctx.arc(x,y,Math.max(.6,rr),0,TAU);ctx.fill();}
+          var hx=A.x+(B.x-A.x)*u,hy=A.y+(B.y-A.y)*u,g=ctx.createRadialGradient(hx,hy,0,hx,hy,14);
+          g.addColorStop(0,hexA(col,.55*fade));g.addColorStop(1,hexA(col,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,14,0,TAU);ctx.fill();}
+      }
+      // glowing stars
+      nodes.forEach(function(n){var p=pts[n.i],tw=1+.12*Math.sin(TAU*2*t/P+n.i);
+        var gr=n.r*(n.small?4:5)*tw,g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,gr);
+        g.addColorStop(0,hexA(n.c,.55));g.addColorStop(.35,hexA(n.c,.18));g.addColorStop(1,hexA(n.c,0));
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,gr,0,TAU);ctx.fill();
+        ctx.fillStyle=n.c;ctx.beginPath();ctx.arc(p.x,p.y,n.r*.62,0,TAU);ctx.fill();
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,n.r*.32,0,TAU);ctx.fill();
+        if(!n.small){ctx.strokeStyle=hexA('#ffffff',.5);ctx.lineWidth=1;ctx.beginPath();
+          ctx.moveTo(p.x-n.r*1.6*tw,p.y);ctx.lineTo(p.x+n.r*1.6*tw,p.y);ctx.moveTo(p.x,p.y-n.r*1.6*tw);ctx.lineTo(p.x,p.y+n.r*1.6*tw);ctx.stroke();}
+        label(n,p);});
+      groups.forEach(function(g){ctx.font='700 16px Inter,"Segoe UI",Arial,sans-serif';ctx.fillStyle=g.c;ctx.textAlign='center';ctx.textBaseline='middle';
+        if(ctx.letterSpacing!==undefined)ctx.letterSpacing='3px';ctx.fillText(g.text,R.x+g.x*R.w,R.y+g.y*R.h);if(ctx.letterSpacing!==undefined)ctx.letterSpacing='0px';});
+    }
+    function label(n,p){
+      var big=n.small?'600 17px':'700 21px',gap=n.r*1.9+8,lx=p.x,ly=p.y,al='center',subY=22;
+      if(n.lp==='b'){ly=p.y+gap+6;}else if(n.lp==='t'){ly=p.y-gap-(n.sub?22:4);}else if(n.lp==='tl'){lx=p.x-gap*.4;al='right';ly=p.y-gap-(n.sub?26:6);}else if(n.lp==='l'){lx=p.x-gap;al='right';ly=p.y-(n.sub?9:0);}else{lx=p.x+gap;al='left';ly=p.y-(n.sub?9:0);}
+      ctx.textAlign=al;ctx.textBaseline='middle';ctx.shadowColor='rgba(5,7,11,.95)';ctx.shadowBlur=8;
+      ctx.font=big+' Inter,"Segoe UI",Arial,sans-serif';ctx.fillStyle=n.small?C.muted:C.white;ctx.fillText(n.label,lx,ly);
+      if(n.sub){ctx.font='500 16px Inter,"Segoe UI",Arial,sans-serif';ctx.fillStyle=C.muted;ctx.fillText(n.sub,lx,ly+subY);}
+      ctx.shadowBlur=0;
+    }
+    var raf=0,t0=performance.now(),tAcc=0,running=false;
+    var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var fixed=new URLSearchParams(location.search).get('frame');
+    function loop(now){if(!running)return;if(!isActive()){stop();return;}tAcc+=(now-t0)/1000;t0=now;drawAt(tAcc%P);raf=requestAnimationFrame(loop);}
+    function start(){if(fixed!==null){drawAt(parseFloat(fixed)%P);return;}if(reduce){drawAt(P*.3);return;}
+      if(running||!isActive())return;running=true;t0=performance.now();raf=requestAnimationFrame(loop);}
+    function stop(){running=false;cancelAnimationFrame(raf);}
+    function refresh(){isActive()?start():stop();}
+    document.addEventListener('visibilitychange',refresh);
+    window.addEventListener('deck:change',refresh);
+    window.addEventListener('resize',function(){size();drawAt(tAcc%P);});
+    drawAt(fixed!==null?parseFloat(fixed)%P:P*.3); start();
+    return {start:start,stop:stop,drawAt:drawAt,refresh:refresh,period:P,isRunning:function(){return running;}};
+  }
+  window.JMaxStarmap={mount:mount,defaults:{nodes:DEFAULT_NODES,edges:DEFAULT_EDGES,groups:DEFAULT_GROUPS,colors:C}};
+})();
+
+/* mount on the title slide: employee-interface constellation */
+(function(){
+  var cv=document.getElementById('title-starmap'); if(!cv||!window.JMaxStarmap) return;
+  var C=JMaxStarmap.defaults.colors, slide=cv.closest('.slide');
+  var nodes=[
+    {id:'inv',x:0.98,y:0.02,r:9,c:C.brown,label:'Inventory MCP',lp:'r'},
+    {id:'brain',x:1.02,y:0.30,r:9,c:C.purple,label:'Brain MCP',lp:'r'},
+    {id:'cs',x:0.98,y:0.58,r:8,c:C.green,label:'Companion & Scheduling',lp:'b'},
+    {id:'db',x:0.84,y:0.86,r:9,c:'#C7B6FF',label:'Supabase + RLS',lp:'b'},
+    {id:'gate',x:0.74,y:0.32,r:9,c:C.green,label:'MCP role kit',sub:'granted tools only',lp:'t'},
+    {id:'cards',x:0.50,y:0.04,r:10,c:C.blueHi,label:'Card contracts',sub:'one JSON, any screen',lp:'t'},
+    {id:'agent',x:0.48,y:0.48,r:11,c:C.purple,label:'Agent',sub:'acts as the employee',lp:'tl'},
+    {id:'haiku',parent:'agent',ang:57,dist:74,x:0,y:0,r:5,c:C.blue,label:'Haiku',lp:'b',small:1},
+    {id:'sonnet',parent:'agent',ang:14,dist:84,x:0,y:0,r:5,c:C.purple,label:'Sonnet',lp:'r',small:1},
+    {id:'claude',x:0.20,y:0.26,r:8,c:C.brown,label:'Phase 1: via Claude',sub:'chat + inline cards',lp:'t'},
+    {id:'screen',x:0.16,y:0.70,r:10,c:C.blue,label:'Agent screen',sub:'cards · voice · chat',lp:'r'},
+    {id:'cook',x:0.02,y:1.04,r:4.5,c:C.green,label:'Line cook',lp:'b',small:1},
+    {id:'km',x:0.18,y:1.12,r:4.5,c:C.brown,label:'Kitchen mgr',lp:'b',small:1},
+    {id:'gm',x:0.34,y:1.08,r:4.5,c:C.blue,label:'GM',lp:'b',small:1},
+    {id:'own',x:0.46,y:0.98,r:4.5,c:C.purple,label:'Owner',lp:'r',small:1}
+  ];
+  var edges=[
+    {a:'cook',b:'screen',f:1,b2:1},{a:'km',b:'screen',f:1,b2:1},{a:'gm',b:'screen',f:1,b2:1},{a:'own',b:'screen',f:1,b2:1},
+    {a:'screen',b:'agent',f:2,b2:1},{a:'agent',b:'gate',f:2,b2:1},{a:'claude',b:'gate',f:1,b2:1},
+    {a:'cards',b:'screen',f:1,b2:0},{a:'cards',b:'claude',f:1,b2:0},
+    {a:'gate',b:'inv',f:1,b2:1},{a:'gate',b:'brain',f:1,b2:1},{a:'gate',b:'cs',f:1,b2:1},
+    {a:'inv',b:'db',f:1,b2:0},{a:'cs',b:'db',f:1,b2:0}
+  ];
+  var groups=[{x:1.0,y:-0.10,text:'MCP SERVERS',c:C.dim},{x:0.24,y:1.24,text:'EMPLOYEES',c:C.dim}];
+  window.titleStarmap=JMaxStarmap.mount(cv,{width:1920,height:1080,region:{x:1000,y:150,w:720,h:700},period:8,
+    nodes:nodes,edges:edges,groups:groups,dimRect:{x:0,y:150,w:1000,h:760},
+    isActive:function(){return slide.classList.contains('active')&&!document.hidden;}});
+})();
+</script>
+</body>
+</html>
