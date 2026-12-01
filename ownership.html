@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JMax · Ownership Screens &amp; Reporting</title>
+<!--
+  JMax Ownership Screens & Reporting (owner screens, reporting and abilities; mockups with SAMPLE data only). Same skeleton as the Agent-First, RAG, Prep & Bulk and Employee Interface decks:
+  1. THEME TOKENS  2. ENGINE CSS  3. COMPONENT CSS (+ jmax-ui mockup additions)  4. SLIDES  5. ENGINE JS  6. STARMAP
+  Keys: arrows / space / click. ?check = QA report. #N = slide N.
+-->
+<style>
+/* ============ 1. THEME TOKENS ============ */
+:root{
+  /* jmax-ui accents: owner/Bert's #1258b9, Rudd's #985027, Papa Leone's #356344, Bulk purple; lifted for dark bg */
+  --blue:#5B97EE; --blue-deep:#1258b9; --blue-soft:rgba(91,151,238,.14);
+  --brown:#D08A57; --brown-soft:rgba(208,138,87,.14);
+  --green:#68B583; --green-soft:rgba(104,181,131,.14);
+  --purple:#A88EF3; --purple-soft:rgba(168,142,243,.14);
+  --red:#F07A7A;
+  --bg:#0A0E16; --bg-2:#0E1420; --surface:#131A28; --surface-2:#1A2335; --line:#27324A; --line-2:#34415E;
+  --text:#EAF0F8; --muted:#A3AEC3; --dim:#7F8BA3;
+  --font:"Inter","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --W:1920px; --H:1080px;
+}
+/* ============ 2. ENGINE CSS ============ */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05070B;color:var(--text);font-family:var(--font);overflow:hidden;-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:var(--W);height:var(--H);flex:none;transform-origin:center center;background:var(--bg);overflow:hidden;box-shadow:0 0 80px rgba(0,0,0,.6)}
+.slide{position:absolute;inset:0;padding:88px 120px 110px;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .35s ease;
+  background:radial-gradient(1200px 700px at 100% 0%,rgba(18,88,185,.16),transparent 60%),var(--bg)}
+.slide.active{opacity:1;visibility:visible}
+.slide > h2 + *{margin-top:auto!important}.slide > :last-child{margin-bottom:auto}
+.s-title > :last-child{margin-bottom:0}
+#chrome{position:absolute;left:0;right:0;bottom:0;height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 120px;z-index:5;pointer-events:none}
+#chrome .brand{font-size:20px;color:var(--dim);letter-spacing:.06em;font-weight:600}
+#chrome .brand b{color:var(--blue);font-weight:700}
+#counter{font:600 22px var(--mono);color:var(--muted)}
+#counter span{color:var(--text)}
+#progress{position:absolute;left:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--blue),var(--purple));z-index:6;transition:width .35s ease}
+.navbtn{position:absolute;top:50%;transform:translateY(-50%);width:64px;height:120px;border:0;background:transparent;color:var(--dim);font-size:56px;cursor:pointer;z-index:7;opacity:0;transition:opacity .2s}
+#stage:hover .navbtn{opacity:.6}.navbtn:hover{opacity:1!important;color:var(--text)}
+#prevBtn{left:8px}#nextBtn{right:8px}
+body.render .navbtn{display:none}
+/* ============ 3. COMPONENT CSS ============ */
+.kicker{align-self:flex-start;font:700 20px var(--font);letter-spacing:.18em;text-transform:uppercase;color:var(--blue);display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.kicker .num{font-family:var(--mono);color:var(--dim);letter-spacing:0}
+h1{font-size:132px;line-height:1.06;font-weight:800;letter-spacing:-.035em;padding-bottom:12px}
+h2{font-size:64px;line-height:1.12;font-weight:800;letter-spacing:-.025em;max-width:1500px;padding-bottom:6px}
+h3{font-size:30px;line-height:1.2;font-weight:700}
+.lede{font-size:30px;line-height:1.4;color:var(--muted);max-width:1400px;margin-top:20px}
+.lede b,.hl{color:var(--text);font-weight:650}
+.body{flex:none;display:flex;min-height:0;margin-top:44px;gap:48px}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px 32px}
+.card p,.card li{font-size:25px;line-height:1.4;color:var(--muted)}
+.card h3{margin-bottom:10px}
+.mono{font-family:var(--mono)}
+.chip{display:inline-block;font:500 19px var(--mono);padding:6px 12px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.tag{position:absolute;top:56px;right:120px;font:700 18px var(--font);letter-spacing:.16em;text-transform:uppercase;padding:9px 18px;border-radius:999px;border:1.5px solid var(--purple);color:var(--purple);background:var(--purple-soft)}
+.tag.draft{right:310px;border-color:var(--brown);color:var(--brown);background:var(--brown-soft)}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+ul.clean{list-style:none;display:flex;flex-direction:column;gap:14px}
+ul.clean li{position:relative;padding-left:30px;font-size:28px;line-height:1.38;color:var(--muted)}
+ul.clean li::before{content:"";position:absolute;left:0;top:13px;width:12px;height:12px;border-radius:3px;background:var(--blue)}
+ul.clean li b{color:var(--text);font-weight:650}
+.c-blue{color:var(--blue)}.c-brown{color:var(--brown)}.c-green{color:var(--green)}.c-purple{color:var(--purple)}
+.bt-blue{border-top:5px solid var(--blue)}.bt-brown{border-top:5px solid var(--brown)}.bt-green{border-top:5px solid var(--green)}.bt-purple{border-top:5px solid var(--purple)}
+.callout{border-left:6px solid var(--blue);background:var(--blue-soft);border-radius:0 16px 16px 0;padding:20px 28px;font-size:26px;line-height:1.35;color:var(--text)}
+.callout.brown{border-color:var(--brown);background:var(--brown-soft)}
+.callout.green{border-color:var(--green);background:var(--green-soft)}
+.callout.purple{border-color:var(--purple);background:var(--purple-soft)}
+.arrow{color:var(--dim);font-size:34px;flex:none;display:flex;align-items:center}
+.label{font:700 16px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+
+/* --- s1 title --- */
+.s-title{justify-content:center}
+.s-title h1 .accent{color:var(--blue)}
+.s-title .sub{font-size:42px;color:var(--muted);margin-top:30px;font-weight:500;max-width:1000px;line-height:1.3}
+.s-title .meta{margin-top:64px;font-size:24px;color:var(--dim)}
+.s-title .meta b{color:var(--text);font-weight:600}
+.brandbar{display:flex;gap:14px;margin-top:28px}
+.brandbar div{display:flex;align-items:center;gap:10px;font-size:20px;color:var(--muted);padding:9px 16px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.starmap{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.s-title > :not(.starmap){position:relative;z-index:1}
+.s-title h1,.s-title .sub{text-shadow:0 2px 24px rgba(10,14,22,.9)}
+
+/* --- s2 where we are --- */
+.bignum{font-size:200px;font-weight:800;line-height:.9;color:var(--blue);letter-spacing:-.05em}
+.win{display:flex;gap:18px;align-items:flex-start}
+.win .ic{width:44px;height:44px;border-radius:12px;background:var(--green-soft);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;flex:none}
+.sprawl{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sprawl .card{padding:20px 24px}
+.sprawl .card h3{font-size:26px;margin-bottom:6px;color:var(--text)}
+.sprawl .card p{font-size:22px;line-height:1.35}
+
+/* --- s3 shift --- */
+.shift{display:grid;grid-template-columns:1fr 140px 1fr;align-items:center;margin-top:56px;gap:0}
+.screens{position:relative;height:400px}
+.screens div{position:absolute;width:300px;height:200px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-2);display:flex;align-items:flex-start;padding:16px 18px;font:600 19px var(--font);color:var(--dim)}
+.screens div::after{content:"";position:absolute;left:18px;right:18px;top:52px;height:10px;border-radius:5px;background:var(--line);box-shadow:0 22px 0 var(--line),0 44px 0 var(--line)}
+.assistant{height:400px;border-radius:28px;background:linear-gradient(160deg,rgba(91,151,238,.22),rgba(168,142,243,.12));border:1.5px solid var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.assistant .bubble{background:var(--surface);border:1px solid var(--line-2);padding:16px 22px;border-radius:18px 18px 18px 4px;font-size:24px;color:var(--text);max-width:480px}
+.assistant .bubble.me{border-radius:18px 18px 4px 18px;background:var(--blue-deep);border-color:var(--blue-deep);align-self:center}
+
+/* --- s4 employee screen --- */
+.tablet{width:900px;height:640px;border-radius:36px;background:#070A10;border:2px solid var(--line-2);padding:22px;flex:none;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.tablet .scr{height:100%;border-radius:20px;background:var(--bg-2);padding:26px 28px;display:flex;flex-direction:column;gap:18px}
+.tablet .hdr{display:flex;justify-content:space-between;align-items:center}
+.tablet .hdr b{font-size:28px}.tablet .hdr span{font-size:18px;color:var(--dim)}
+.tcards{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1}
+.tcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.tcard .t{font:700 16px var(--font);letter-spacing:.12em;text-transform:uppercase}
+.tcard .r{font-size:19px;color:var(--muted);display:flex;gap:10px;align-items:center}
+.tcard .r i{width:18px;height:18px;border-radius:5px;border:2px solid var(--line-2);flex:none}
+.tcard .r i.ok{background:var(--green);border-color:var(--green)}
+.tcard.pre{border-color:var(--blue);background:linear-gradient(0deg,var(--blue-soft),var(--blue-soft)),var(--surface)}
+.chatbar{display:flex;gap:14px;align-items:center}
+.chatbar .in{flex:1;height:62px;border-radius:31px;background:var(--surface);border:1px solid var(--line-2);display:flex;align-items:center;padding:0 24px;font-size:20px;color:var(--dim)}
+.chatbar .mic{width:74px;height:74px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 8px var(--blue-soft)}
+
+/* --- s5 system map --- */
+.map{position:relative;flex:none;height:640px;margin-top:30px}
+.map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.node{position:absolute;background:var(--surface);border:1.5px solid var(--line-2);border-radius:22px;padding:24px 26px}
+.node .label{margin-bottom:8px}
+.node h3{font-size:32px;margin-bottom:10px}
+.node p{font-size:23px;line-height:1.38;color:var(--muted)}
+.node.blue{border-color:var(--blue)} .node.purple{border-color:var(--purple)} .node.green{border-color:var(--green)} .node.brown{border-color:var(--brown)}
+
+/* --- s6 data ownership --- */
+.own{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:40px}
+.own .card{padding:26px 26px}
+.own .card h3{font-size:30px}
+.own .card .who{font:600 16px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:12px}
+.own .card ul{list-style:none;display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.own .card li{font-size:24px;line-height:1.35;color:var(--muted);padding-left:18px;position:relative}
+.own .card li::before{content:"–";position:absolute;left:0;color:var(--dim)}
+.flowrow{display:flex;align-items:center;gap:18px;margin-top:30px}
+.flowrow .step{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 22px;font-size:23px;color:var(--muted);line-height:1.3}
+.flowrow .step b{color:var(--text);display:block;font-size:24px;margin-bottom:2px}
+
+/* --- s7 identity --- */
+.ladder{display:flex;flex-direction:column;gap:12px;flex:1}
+.lrow{display:grid;grid-template-columns:60px 1fr;gap:20px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 22px}
+.lrow .n{width:52px;height:52px;border-radius:14px;background:var(--blue-soft);color:var(--blue);font:800 24px var(--mono);display:flex;align-items:center;justify-content:center}
+.lrow h3{font-size:27px}.lrow p{font-size:22px;color:var(--muted);line-height:1.35;margin-top:2px}
+
+/* --- s8 writes --- */
+.pipe{display:grid;grid-template-columns:1fr 60px 1fr 60px 1fr;align-items:stretch;margin-top:40px}
+.pipe .arrow{justify-content:center}
+.pipe .card{display:flex;flex-direction:column;gap:10px}
+.pipe .card h3{font-size:34px}
+.audit{font:500 19px/1.6 var(--mono);color:var(--muted);background:#080B12;border:1px solid var(--line);border-radius:16px;padding:20px 24px}
+.audit .k{color:var(--purple)}.audit .s{color:var(--green)}
+.esc{display:flex;flex-direction:column;gap:10px}
+.esc .e{display:flex;align-items:center;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 22px;font-size:24px;color:var(--muted)}
+.esc .e b{color:var(--text);font-weight:650;min-width:270px}
+
+/* --- s9 role kits --- */
+.kit{display:flex;flex-direction:column;gap:0;width:640px}
+.kit .layer{border-radius:18px;padding:22px 26px;font-size:22px;color:var(--muted)}
+.kit .layer h3{color:var(--text);font-size:28px;margin-bottom:6px}
+.tree{font:500 20px/1.65 var(--mono);color:var(--muted);background:#080B12;border:1px solid var(--line);border-radius:16px;padding:20px 26px}
+.tree .tdir{color:var(--blue)}.tree .tcom{color:var(--dim)}
+
+/* --- s10 lobe --- */
+.lobe{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:44px;align-items:stretch}
+.lobe .stage{position:relative;padding:0 18px}
+.lobe .stage + .stage::before{content:"→";position:absolute;left:-14px;top:50px;color:var(--dim);font-size:30px}
+.lobe .card{height:100%}
+.lobe .card h3{font-size:26px}
+.lobe .card p{font-size:23px}
+.lobe .card .num{font:700 18px var(--mono);color:var(--purple);margin-bottom:8px}
+
+/* --- s11 cards --- */
+.contract{display:flex;flex-direction:column;gap:12px}
+.cflow{display:flex;align-items:center;gap:10px}
+.cflow .b{flex:1;background:var(--surface);border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;font-size:20px;color:var(--text);text-align:center;font-weight:600}
+.cflow .arrow{font-size:26px}
+.pilot{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pc{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;gap:12px}
+.pc span{font-size:22px;color:var(--text);font-weight:600}
+.pc em{font:600 16px var(--font);letter-spacing:.08em;text-transform:uppercase;font-style:normal;padding:5px 10px;border-radius:999px;white-space:nowrap}
+.pc em.inv{color:var(--brown);background:var(--brown-soft)}
+.pc em.ops{color:var(--green);background:var(--green-soft)}
+
+/* --- s12 tools --- */
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin-top:40px}
+.tools .card{padding:22px 20px}
+.tools .card h3{font-size:24px;margin-bottom:16px}
+.tools .card .chips{flex-direction:column;align-items:flex-start;gap:9px}
+.tools .chip{font-size:20px}
+
+/* --- s13 pilot --- */
+.loop{position:relative;width:720px;height:660px;flex:none}
+.loop .ring{position:absolute;inset:70px;border-radius:50%;border:3px dashed var(--line-2)}
+.loop .ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+.loop .ctr b{display:block;font-size:40px;color:var(--brown);font-weight:800}
+.loop .ctr span{font-size:20px;color:var(--muted)}
+.loop .st{position:absolute;width:250px;background:var(--surface);border:1.5px solid var(--brown);border-radius:16px;padding:14px 18px;font-size:21px;line-height:1.3;color:var(--text);font-weight:600;text-align:center}
+.loop .st small{display:block;font-size:17px;color:var(--muted);font-weight:500;margin-top:2px}
+.measures{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.measures .m{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 24px;font-size:24px;line-height:1.3;color:var(--text);display:flex;gap:14px;align-items:flex-start}
+.measures .m i{font:700 17px var(--mono);color:var(--brown);font-style:normal;padding-top:3px}
+
+/* --- s14 build order --- */
+.phases{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:56px;position:relative}
+.phases::before{content:"";position:absolute;left:30px;right:30px;top:30px;height:3px;background:linear-gradient(90deg,var(--blue),var(--purple),var(--brown),var(--green))}
+.ph{position:relative;display:flex;flex-direction:column;gap:18px}
+.ph .pin{width:62px;height:62px;border-radius:50%;background:var(--bg);border:3px solid var(--blue);display:flex;align-items:center;justify-content:center;font:800 26px var(--mono);color:var(--text);z-index:1}
+.ph .card{flex:1;padding:22px 22px}
+.ph .card h3{font-size:29px;margin-bottom:10px}
+.ph .card p{font-size:24px;line-height:1.4}
+
+/* --- s15 retire --- */
+.ret{display:flex;flex-direction:column;gap:18px;margin-top:44px}
+.rrow{display:grid;grid-template-columns:250px 1fr;gap:28px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 30px}
+.rrow .verb{font:800 22px var(--font);letter-spacing:.14em;text-transform:uppercase}
+.rrow p{font-size:28px;line-height:1.38;color:var(--muted)}
+.rrow p b{color:var(--text);font-weight:650}
+
+/* --- s16 decisions --- */
+.dec{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;margin-top:44px}
+.d{display:flex;gap:22px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 28px}
+.d .box{width:40px;height:40px;border-radius:10px;border:3px solid var(--blue);flex:none}
+.d p{font-size:28px;line-height:1.3;color:var(--text);font-weight:600}
+.d p small{display:block;font-size:20px;color:var(--muted);font-weight:500;margin-top:4px}
+/* ============ RAG DECK ADDITIONS (same tokens, same component language) ============ */
+/* s2 what RAG is */
+.vs{display:flex;flex-direction:column;gap:36px;margin-top:44px}
+.vs .flowrow .step{font-size:25px;padding:24px 26px}.vs .flowrow .step b{font-size:28px;margin-bottom:4px}
+.vsrow{display:grid;grid-template-columns:200px 1fr;gap:28px;align-items:center}
+.vsrow .who{font:800 22px var(--font);letter-spacing:.14em;text-transform:uppercase}
+.vsrow .flowrow{margin-top:0}
+.flowrow .step.bad{border-color:var(--red);background:linear-gradient(0deg,rgba(240,122,122,.08),rgba(240,122,122,.08)),var(--surface)}
+.flowrow .step.good{border-color:var(--green);background:linear-gradient(0deg,var(--green-soft),var(--green-soft)),var(--surface)}
+.flowrow .step.dim{opacity:.85}
+/* s3 built on the brain */
+.split{display:grid;grid-template-columns:1fr 110px 1fr;align-items:stretch;margin-top:40px}
+.split .arrow{justify-content:center;font-size:64px;color:var(--blue)}
+.have{display:flex;flex-direction:column;gap:14px}
+.have .row{display:flex;align-items:center;gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 22px}
+.have .row .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;flex:none}
+.have .row .ic.ok{background:var(--green-soft);color:var(--green)}
+.have .row .ic.add{background:var(--blue-soft);color:var(--blue)}
+.have .row h3{font-size:27px}.have .row p{font-size:21px;color:var(--muted);margin-top:2px;line-height:1.3}
+/* s4 architecture */
+.arch{position:relative;flex:none;height:640px;margin-top:36px}
+.arch svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.arch .colhd{position:absolute;top:0}
+.anode{position:absolute;background:var(--surface);border:1.5px solid var(--line-2);border-radius:18px;padding:16px 20px}
+.anode h3{font-size:25px;margin-bottom:4px}
+.anode p{font-size:20px;line-height:1.32;color:var(--muted)}
+.anode.blue{border-color:var(--blue)}.anode.purple{border-color:var(--purple)}.anode.green{border-color:var(--green)}.anode.brown{border-color:var(--brown)}
+.anode .n{font:700 17px var(--mono);color:var(--purple);margin-bottom:4px}
+.anode.hero{background:linear-gradient(0deg,var(--purple-soft),var(--purple-soft)),var(--surface);border-width:2px}
+.lockchip{display:inline-flex;align-items:center;gap:8px;font:600 18px var(--font);padding:6px 12px;border-radius:999px;background:var(--green-soft);color:var(--green);margin-top:8px}
+/* s5 query flow */
+.ask{display:flex;align-items:center;gap:22px;margin-top:40px}
+.ask .bubble{background:var(--blue-deep);border-radius:22px 22px 22px 6px;padding:16px 26px;font-size:27px;color:#fff;font-weight:600}
+.ask .bubble.ans{background:var(--surface);border:1.5px solid var(--green);color:var(--text);border-radius:22px 22px 6px 22px;font-weight:500}
+.qflow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:34px;align-items:stretch}
+.qflow .stage{position:relative;padding:0 14px}
+.qflow .stage + .stage::before{content:"→";position:absolute;left:-12px;top:44px;color:var(--dim);font-size:30px}
+.qflow .card{height:100%;padding:24px 24px}
+.qflow .card h3{font-size:29px}
+.qflow .card p{font-size:24px}
+.qflow .card .num{font:700 18px var(--mono);margin-bottom:8px}
+.qflow .card.gate{border:2px solid var(--green);background:linear-gradient(0deg,var(--green-soft),var(--green-soft)),var(--surface)}
+/* s6 guardrails */
+.gatemap{position:relative;width:760px;height:600px;flex:none}
+.gatemap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gatemap .anode h3{font-size:27px}.gatemap .anode p{font-size:22px}
+/* s7 benefits vs drawbacks */
+.bd{display:grid;grid-template-columns:620px 1fr;gap:40px;margin-top:40px}
+.bd .hd{display:flex;align-items:center;gap:14px;font:800 22px var(--font);letter-spacing:.14em;text-transform:uppercase;margin-bottom:16px}
+.ben{display:flex;flex-direction:column;gap:12px}
+.ben .b{display:flex;gap:16px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--green);border-radius:14px;padding:20px 22px}
+.ben .b .ic{color:var(--green);font-size:24px;font-weight:800;flex:none;line-height:1.3}
+.ben .b p{font-size:25px;line-height:1.32;color:var(--muted)}.ben .b p b{color:var(--text);font-weight:650}
+.drw{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.drw .x{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--brown);border-radius:14px;padding:18px 20px}
+.drw .x h3{font-size:25px;margin-bottom:4px}
+.drw .x p{font-size:21px;line-height:1.3;color:var(--muted)}
+/* s8 schema */
+.schema{position:relative;flex:none;height:600px;margin-top:30px}
+.schema svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tbl{position:absolute;background:#080B12;border:1.5px solid var(--line-2);border-radius:16px;overflow:hidden}
+.tbl .th{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;font:700 24px var(--mono);color:var(--text);background:var(--surface-2);border-bottom:1px solid var(--line-2)}
+.tbl .th em{font:700 16px var(--font);letter-spacing:.12em;text-transform:uppercase;font-style:normal;padding:5px 10px;border-radius:999px}
+.tbl .tr{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;padding:12px 20px 14px}
+.tbl .tr.one{grid-template-columns:1fr}
+.tbl .f{font:500 19px/1.65 var(--mono);color:var(--muted)}
+.tbl .f.k{color:var(--purple)}.tbl .f.s{color:var(--green)}
+.tbl .note{font-size:19px;color:var(--muted);padding:0 20px 16px;line-height:1.35}
+/* s10 cost */
+.costbig{display:flex;flex-direction:column;gap:6px}
+.costbig .bignum{font-size:220px;line-height:1.2;margin:-14px 0 -10px;color:var(--green)}
+.costbig .u{font-size:30px;color:var(--text);font-weight:650;line-height:1.3}
+.costbig .u2{font-size:24px;color:var(--muted);line-height:1.35}
+.meter{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 26px}
+.meter .bar{position:relative;height:30px;border-radius:15px;background:var(--surface-2);border:1px solid var(--line-2);margin:14px 0 10px;overflow:hidden}
+.meter .bar i{position:absolute;left:0;top:0;bottom:0;width:4%;background:var(--green);border-radius:15px}
+.meter .ticks{display:flex;justify-content:space-between;font:500 18px var(--mono);color:var(--muted)}
+.meter p{font-size:21px;line-height:1.35;color:var(--muted)}
+.rates{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rates .card{padding:18px 22px}
+.rates .card h3{font-size:23px;margin-bottom:6px}
+.rates .card .px{font:700 28px var(--mono);color:var(--text);margin-bottom:4px}
+.rates .card p{font-size:21px;line-height:1.32}
+/* s11 open questions */
+.dec.q .d{padding:24px 28px;gap:18px;align-items:flex-start}
+.dec.q .d p{font-size:27px;line-height:1.28}
+.dec.q .d p small{font-size:20px;color:var(--blue);font-weight:600;letter-spacing:.04em}
+.dec.q .d .box{width:34px;height:34px;margin-top:2px}
+.tbl .th em.nw{color:#9CC2FF;background:var(--blue-soft)}
+/* ============ PREP & BULK DECK ADDITIONS (same tokens, same component language) ============ */
+.pill{display:inline-block;font:700 16px var(--font);letter-spacing:.1em;text-transform:uppercase;padding:5px 11px;border-radius:999px;white-space:nowrap;font-style:normal}
+.pill.ex{color:var(--green);background:var(--green-soft)}.pill.tb{color:var(--brown);background:var(--brown-soft)}
+.pill.pr{color:var(--purple);background:var(--purple-soft)}.pill.bl{color:var(--blue);background:var(--blue-soft)}
+.anode.dashed{border-style:dashed}
+/* s2 why */
+.routine{display:flex;align-items:center;gap:16px;margin-top:34px}
+.routine .label{width:200px;flex:none;line-height:1.4}
+.routine .step{flex:1;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--brown);border-radius:14px;padding:14px 18px;font-size:26px;font-weight:700;color:var(--text);text-align:center}
+.why{display:grid;grid-template-columns:600px 1fr;gap:36px;margin-top:30px}
+.props{padding:10px 28px}
+.props .pr{display:grid;grid-template-columns:170px 1fr;gap:14px;padding:13px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.props .pr:last-child{border-bottom:0}
+.props .pr span{font:700 16px var(--font);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.props .pr b{font-size:23px;color:var(--text);font-weight:600;line-height:1.3}
+.have.tight{gap:12px}.have.tight .row{padding:13px 20px}.have.tight .row p{font-size:23px;color:var(--muted);margin:0;line-height:1.32}.have.tight .row p b{color:var(--text);font-weight:650}
+/* s3 map */
+.cmap{position:relative;flex:none;height:600px;margin-top:30px}
+.cmap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cmap .colhd{position:absolute;top:0}
+.cmap .anode h3{font-size:24px}.cmap .anode p{font-size:19px}
+.cmap .gate{border:2px solid var(--green);background:linear-gradient(0deg,var(--green-soft),var(--green-soft)),var(--surface)}
+.cmap .db{display:flex;flex-direction:column;justify-content:center;text-align:center;border-radius:28px;border-color:var(--purple)}
+.elab{position:absolute;font:600 17px var(--mono);color:var(--blue)}
+/* s4 permissions */
+.layers{display:flex;flex-direction:column;gap:12px}
+.layers .lrow{grid-template-columns:56px 300px 1fr;padding:13px 20px}
+.layers .lrow h3{font-size:25px}.layers .lrow .w{font-size:19px;color:var(--dim);margin-top:2px;line-height:1.3}
+.layers .lrow p{font-size:22px;margin:0}
+.acct{display:flex;flex-direction:column;gap:14px}
+.acct .card{padding:20px 24px}
+.acct .card h3{font-size:25px;margin-bottom:4px}
+.acct .card .ex{font-size:19px;color:var(--dim);margin-bottom:10px}
+.acct .card p{font-size:21px;line-height:1.34}
+.acct .card p b{color:var(--text);font-weight:650}
+/* s5 sequence */
+.seq{position:relative;flex:none;height:560px;margin-top:26px}
+.seq svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.seq .actor{position:absolute;top:0;width:250px;height:72px;background:var(--surface);border:1.5px solid var(--line-2);border-radius:14px;padding:9px 12px;text-align:center}
+.seq .actor h3{font-size:22px}.seq .actor p{font-size:16px;color:var(--muted);margin-top:2px}
+.seq svg text{font:500 18px var(--font);fill:#EAF0F8;paint-order:stroke;stroke:#0A0E16;stroke-width:7px;stroke-linejoin:round}
+.seq svg text.m{font-family:var(--mono);font-size:17px}
+.seq .note{position:absolute;background:var(--brown-soft);border:1.5px solid var(--brown);border-radius:10px;padding:4px 14px;font-size:18px;color:var(--text);white-space:nowrap}
+.legend{display:flex;gap:26px;align-items:center}
+.legend span{display:flex;align-items:center;gap:10px;font-size:19px;color:var(--muted)}
+.legend i{display:inline-block;width:34px;height:0;border-top:3px solid}
+.trig{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+.trig .card{padding:14px 18px}
+.trig .card h3{font-size:21px;margin-bottom:2px}
+.trig .card p{font-size:18px;line-height:1.3}
+.trig .card p.who{color:var(--dim);font-size:17px}
+/* s6 tools */
+.stat{display:flex;gap:16px;align-items:center;margin-top:30px}
+.stat .s{display:flex;align-items:baseline;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 20px}
+.stat .s b{font:800 38px var(--mono)}.stat .s span{font-size:20px;color:var(--muted)}
+.tgrid{display:grid;grid-template-columns:330px 260px minmax(0,1fr) 300px;gap:18px;margin-top:20px;align-items:stretch}
+.tgrid .card{padding:20px 20px;display:flex;flex-direction:column;gap:10px}
+.tgrid .card h3{font-size:23px;margin:0}
+.tgrid .card .sub2{font-size:17px;color:var(--dim);line-height:1.3}
+.tgrid .chips{flex-direction:column;align-items:flex-start;gap:8px}
+.tgrid .chip{font-size:17px}
+.tgrid .two{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.tgrid .two .chip{white-space:normal}
+.chip.ex{border-color:rgba(104,181,131,.55)}.chip.tb{border-color:rgba(208,138,87,.6)}.chip.pr{border-color:rgba(168,142,243,.6);border-style:dashed}
+.chip .rw{color:var(--dim);font-size:16px;margin-left:6px}
+.stack{display:flex;flex-direction:column;gap:14px}
+/* s7 skills */
+.skills{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:36px}
+.skills .card{padding:18px 20px;display:flex;flex-direction:column;gap:8px}
+.skills .card .num{font:700 17px var(--mono);color:var(--purple)}
+.skills .card h3{font-size:23px;margin:0}
+.skills .card p{font-size:19px;line-height:1.32}
+.skills .card .use{font:500 16px/1.35 var(--mono);color:var(--muted);margin-top:auto}
+.skills .card .pill{align-self:flex-start;white-space:normal;line-height:1.3}
+/* s8 day */
+.gantt{position:relative;flex:none;height:450px;margin-top:22px}
+.gantt .hr{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line);}
+.gantt .hl2{position:absolute;top:0;font:500 16px var(--mono);color:var(--muted);transform:translateX(-50%);white-space:nowrap}
+.gantt .open{position:absolute;top:26px;bottom:0;border-left:3px solid var(--blue)}
+.gantt .openl{position:absolute;top:-2px;font:700 16px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--blue);white-space:nowrap}
+.gantt .bar{position:absolute;height:34px;border-radius:9px}
+.gantt .bar.a{background:var(--green)}.gantt .bar.n{background:var(--brown)}.gantt .bar.o{background:var(--blue)}.gantt .bar.e{background:var(--purple)}
+.gantt .ev{position:absolute;font-size:21px;color:var(--text);white-space:nowrap;line-height:34px;font-weight:600}
+.gantt .ev small{font-size:17px;color:var(--muted);font-weight:500;margin-left:8px}
+.weekly{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:12px}
+.weekly .card{padding:14px 16px}
+.weekly .card .w{font:700 16px var(--mono);color:var(--blue);margin-bottom:6px}
+.weekly .card h3{font-size:20px;line-height:1.25;margin-bottom:6px}
+.weekly .card p{font-size:17px;line-height:1.3}
+/* s9 reporting */
+.rep{display:grid;grid-template-columns:1fr 540px;gap:36px;margin-top:34px}
+.rrows{display:flex;flex-direction:column;gap:10px}
+.rr{display:grid;grid-template-columns:230px 1fr 140px 270px;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 18px}
+.rr .when{font:600 17px var(--mono);color:var(--blue);line-height:1.3}
+.rr h3{font-size:22px}.rr p{font-size:17px;color:var(--muted);line-height:1.3;margin-top:2px}
+.rr .to{font-size:18px;color:var(--text);line-height:1.3}
+.rr .pill{justify-self:start}
+.mlist{list-style:none;display:flex;flex-direction:column;gap:8px}
+.mlist li{font-size:21px;line-height:1.3;color:var(--muted);padding-left:24px;position:relative}
+.mlist li::before{content:"";position:absolute;left:0;top:10px;width:10px;height:10px;border-radius:3px;background:var(--green)}
+/* s10 guardrails */
+.guard{display:grid;grid-template-columns:1fr 600px;gap:34px;margin-top:32px}
+.never{display:flex;flex-direction:column;gap:8px}
+.nv{display:grid;grid-template-columns:380px 290px 1fr;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--brown);border-radius:12px;padding:8px 16px}
+.nv b{font-size:21px;color:var(--text);font-weight:650;line-height:1.25}
+.nv .who{font-size:18px;color:var(--green);font-weight:600;line-height:1.25}
+.nv .g{font-size:16px;color:var(--muted);line-height:1.3}
+.stairs{display:flex;flex-direction:column;gap:10px}
+.stairs .st2{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.stairs .st2 .n{width:44px;height:44px;border-radius:12px;font:800 21px var(--mono);display:flex;align-items:center;justify-content:center;flex:none}
+.stairs .st2 h3{font-size:22px}.stairs .st2 p{font-size:18px;color:var(--muted);line-height:1.3}
+.hard{display:flex;flex-direction:column;gap:8px}
+.hard .h{display:flex;gap:12px;align-items:flex-start;font-size:20px;line-height:1.3;color:var(--text);background:rgba(240,122,122,.08);border:1px solid rgba(240,122,122,.45);border-radius:12px;padding:9px 14px}
+.hard .h i{color:var(--red);font-style:normal;font-weight:800;flex:none}
+/* s11 exists vs build */
+.evb{display:grid;grid-template-columns:1fr 90px 1fr;align-items:stretch;margin-top:32px}
+.evb .arrow{justify-content:center;font-size:64px;color:var(--blue)}
+.evb .have .row{padding:12px 20px}
+.evb .have .row h3{font-size:24px}.evb .have .row p{font-size:19px}
+.have .row .ic.sc{background:var(--blue-soft);color:var(--blue)}
+.have .row .ic.tb{background:var(--brown-soft);color:var(--brown)}
+.have .row .ic.pr{background:var(--purple-soft);color:var(--purple)}
+.evb .row{position:relative}
+.evb .row .pill{margin-left:auto}
+/* s12 pilot */
+.people{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:40px}
+.people .p{display:flex;align-items:center;gap:10px;font-size:22px;color:var(--text);padding:10px 18px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.ph .card .gate2{font:700 15px var(--font);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+/* fit fixes */
+.cmap .anode.ppl h3{font-size:23px}
+.skills{margin-top:28px;gap:14px}.skills .card{padding:16px 18px;gap:7px}.skills .card p{font-size:19px}
+.rep{margin-top:24px}.rrows{gap:8px}.rr{padding:8px 18px}
+.evb .have{gap:12px}.evb .have .row{padding:10px 18px}.evb .have .row h3{font-size:23px}.evb .have .row p{font-size:18px}
+.dec.q{gap:14px 28px;margin-top:34px}.dec.q .d{padding:18px 26px}.dec.q .d p{font-size:25px}
+.tgrid{grid-template-columns:340px 240px minmax(0,1fr) 330px}
+.tgrid .chip{white-space:normal;max-width:100%}
+.seq{height:590px}.seq svg{height:590px}
+.rep{margin-top:32px}
+/* ============ EMPLOYEE INTERFACE ADDITIONS: deck parts + jmax-ui mockups ============ */
+.pill{display:inline-block;font:700 16px var(--font);letter-spacing:.1em;text-transform:uppercase;padding:5px 11px;border-radius:999px;white-space:nowrap;font-style:normal}
+.pill.ex{color:var(--green);background:var(--green-soft)}.pill.tb{color:var(--brown);background:var(--brown-soft)}
+.pill.pr{color:var(--purple);background:var(--purple-soft)}.pill.bl{color:var(--blue);background:var(--blue-soft)}
+.mkr{position:absolute;top:56px;right:120px;font:700 18px var(--font);letter-spacing:.16em;text-transform:uppercase;padding:9px 18px;border-radius:999px;border:1.5px solid var(--purple);color:var(--purple);background:var(--purple-soft)}
+.frames{display:flex;gap:44px;align-items:flex-start;justify-content:center}
+.phw{display:flex;flex-direction:column;align-items:center;gap:12px;flex:none}
+.cap{font-size:19px;color:var(--muted);text-align:center;line-height:1.3;max-width:360px}
+.cap b{color:var(--text);font-weight:650;display:block;font-size:21px}
+.side{display:flex;flex-direction:column;gap:14px;min-width:0;flex:1}
+.side .card{padding:18px 22px}
+.side .card h3{font-size:23px;margin-bottom:4px}
+.side .card p{font-size:20px;line-height:1.34}
+.side .card p b{color:var(--text);font-weight:650}
+.src{font-size:17px;color:var(--dim);line-height:1.35}
+.src b{color:var(--muted);font-weight:600}
+
+/* ---------- jmax-ui tokens (light, Option B) copied from jmax-ui/src/tokens/tokens.css ---------- */
+.jmx{--jm-bg:#f6f9fe;--jm-bg-shell:#edf3fb;--jm-surface:#ffffff;--jm-surface-2:#f4f8ff;--jm-line:#dce5f1;--jm-line-strong:#c3cfdf;
+  --jm-ink:#142943;--jm-ink-strong:#071e46;--jm-ink-2:#5a6b83;--jm-brand:#1258b9;
+  --jm-brand-gradient:linear-gradient(112deg,#0871c9 0%,#1258b9 46%,#071e46 100%);--jm-brand-strip:linear-gradient(90deg,#00a6ff 0%,#0761cf 45%,#071e46 100%);
+  --jm-ok:#23794a;--jm-ok-soft:#e3f3ea;--jm-warn:#8a5a12;--jm-warn-soft:#fbf0dc;--jm-bad:#b3261e;--jm-bad-soft:#fbe5e3;--jm-info:#1f5faf;--jm-info-soft:#e4edfa;
+  --jm-accent:#1258b9;--jm-accent-soft:#e9f2ff;--jm-shadow-1:0 1px 2px rgba(7,39,91,.05);
+  font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:var(--jm-ink);font-variant-numeric:tabular-nums;letter-spacing:-.005em}
+.jmx[data-store="rudds"]{--jm-accent:#985027;--jm-accent-soft:#f8ebdf}
+.jmx[data-store="bulk"]{--jm-accent:#834565;--jm-accent-soft:#f3e8ee}
+.jmx[data-store="papa"]{--jm-accent:#356344;--jm-accent-soft:#f0eadf}
+.jmx *{letter-spacing:inherit}
+/* phone + tablet frames */
+.ph{position:relative;width:330px;height:676px;border-radius:46px;background:#02040A;border:2px solid #34415E;padding:10px;box-shadow:0 30px 80px rgba(0,0,0,.55);flex:none}
+.ph.sm{height:620px}
+.scr{width:100%;height:100%;border-radius:37px;overflow:hidden;background:var(--jm-bg);display:flex;flex-direction:column;position:relative}
+.tf{position:relative;border-radius:34px;background:#02040A;border:2px solid #34415E;padding:14px;box-shadow:0 30px 80px rgba(0,0,0,.55);flex:none}
+.tf .scr{border-radius:22px}
+.sbar{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:4px 26px 0;font:650 16px Inter,sans-serif;color:var(--jm-ink-strong)}
+.tf .sbar{padding:0 20px;height:30px}
+.strip{height:4px;flex:none;background:var(--jm-brand-strip)}
+.hd{flex:none;padding:10px 16px 10px;background:var(--jm-surface);border-bottom:1px solid var(--jm-line);display:flex;align-items:center;gap:10px}
+.hd .t{flex:1;min-width:0}
+.eb{font:700 16px/1.25 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--jm-accent)}
+.hd h4{font:700 22px/1.15 Inter,sans-serif;color:var(--jm-ink-strong);letter-spacing:-.02em}
+.av{width:38px;height:38px;border-radius:50%;background:var(--jm-accent-soft);color:var(--jm-accent);font:700 16px Inter;display:flex;align-items:center;justify-content:center;flex:none}
+.mark{display:inline-block;width:13px;height:13px;border-radius:3px;flex:none;vertical-align:middle}
+.mk-b{background:#1258b9}.mk-r{background:#985027}.mk-p{background:#356344}.mk-k{background:#834565}
+.bd{flex:1;min-height:0;padding:12px 12px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+/* card (jm-card / jm-taskcard) */
+.mc{background:var(--jm-surface);border:1px solid var(--jm-line);border-radius:15px;box-shadow:var(--jm-shadow-1);padding:11px 14px;flex:none}
+.mc.rule{border-top:5px solid var(--jm-accent)}
+.mc.ok{border-color:var(--jm-ok);background:var(--jm-ok-soft)}
+.mc.warn{border-color:var(--jm-warn);background:var(--jm-warn-soft)}
+.mc.info{border-color:var(--jm-info);background:var(--jm-info-soft)}
+.mc.acc{border-color:var(--jm-accent);background:var(--jm-accent-soft)}
+.mc .row1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mc .tt{font:650 18px/1.25 Inter,sans-serif;color:var(--jm-ink-strong)}
+.mc .sb2{font:400 16px/1.35 Inter,sans-serif;color:var(--jm-ink-2);margin-top:2px}
+.mc .eb{margin-bottom:2px}
+.chp{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font:600 16px/1.35 Inter,sans-serif;white-space:nowrap;background:var(--jm-surface-2);color:var(--jm-ink-2);box-shadow:inset 0 0 0 1px var(--jm-line);flex:none}
+.chp.ok{background:var(--jm-ok-soft);color:var(--jm-ok);box-shadow:none}.chp.warn{background:var(--jm-warn-soft);color:var(--jm-warn);box-shadow:none}
+.chp.bad{background:var(--jm-bad-soft);color:var(--jm-bad);box-shadow:none}.chp.info{background:var(--jm-info-soft);color:var(--jm-info);box-shadow:none}
+.chp.acc{background:var(--jm-accent-soft);color:var(--jm-accent);box-shadow:none}
+.chp.wh{background:#fff}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--jm-line);font:500 16px/1.3 Inter,sans-serif;color:var(--jm-ink)}
+.ln:first-of-type{border-top:0}
+.ln .q{font-weight:700;color:var(--jm-ink-strong);white-space:nowrap}
+.ln .mu{color:var(--jm-ink-2);font-weight:400}
+.stp{display:inline-flex;align-items:center;border:1px solid var(--jm-line-strong);border-radius:10px;background:#fff;overflow:hidden;flex:none}
+.stp i{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font:600 20px Inter;color:var(--jm-ink-2);font-style:normal;background:var(--jm-surface-2)}
+.stp b{min-width:50px;text-align:center;font:700 17px Inter;color:var(--jm-ink-strong)}
+.stp.fl{border-color:var(--jm-warn);box-shadow:0 0 0 2px var(--jm-warn-soft)}
+.mb{height:52px;border-radius:12px;background:var(--jm-accent);color:#fff;font:650 18px Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.mb.sec{background:#fff;color:var(--jm-ink-strong);border:1px solid var(--jm-line-strong)}
+.mb.sm{height:40px;font-size:16px;border-radius:10px;padding:0 14px}
+.mb.ok{background:var(--jm-ok)}
+.mb.dis{background:#c3cfdf;color:#142943}
+.btns{display:flex;gap:8px}.btns > *{flex:1}
+.ck{display:flex;gap:10px;align-items:center;padding:6px 0;font:500 16px/1.3 Inter,sans-serif;color:var(--jm-ink)}
+.ck i{width:24px;height:24px;border-radius:7px;border:2px solid var(--jm-line-strong);flex:none;background:#fff;font-style:normal;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:800}
+.ck.on i{background:var(--jm-ok);border-color:var(--jm-ok)}
+.ck.on span{color:var(--jm-ink-2);text-decoration:line-through}
+.prog{height:8px;border-radius:999px;background:var(--jm-surface-2);box-shadow:inset 0 0 0 1px var(--jm-line);overflow:hidden;margin-top:7px}
+.prog i{display:block;height:100%;background:var(--jm-accent);border-radius:999px}
+/* ask bar (Companion "Ask JMAX") */
+.ask{flex:none;display:flex;gap:10px;align-items:center;padding:10px 12px 14px;background:var(--jm-surface);border-top:1px solid var(--jm-line)}
+.ask .in{flex:1;height:46px;border-radius:999px;border:1px solid var(--jm-line-strong);display:flex;align-items:center;padding:0 16px;font:400 16px Inter;color:var(--jm-ink-2);background:var(--jm-bg)}
+.mic{width:52px;height:52px;border-radius:50%;background:var(--jm-accent);flex:none;display:flex;align-items:center;justify-content:center;position:relative}
+.mic::before{content:"";width:14px;height:22px;border-radius:8px;background:#fff;position:absolute;top:11px}
+.mic::after{content:"";width:22px;height:12px;border:3px solid #fff;border-top:0;border-radius:0 0 12px 12px;position:absolute;top:23px}
+.mic.live{box-shadow:0 0 0 6px var(--jm-accent-soft),0 0 0 12px rgba(18,88,185,.12)}
+.mic.xl{width:96px;height:96px}
+.mic.xl::before{width:24px;height:40px;border-radius:13px;top:18px}
+.mic.xl::after{width:40px;height:22px;border-width:5px;top:40px;border-radius:0 0 22px 22px}
+/* chat */
+.bu,.ba{max-width:88%;padding:9px 13px;font:400 16px/1.38 Inter,sans-serif;flex:none}
+.bu{align-self:flex-end;background:var(--jm-accent);color:#fff;border-radius:16px 16px 4px 16px}
+.ba{align-self:flex-start;background:var(--jm-surface);border:1px solid var(--jm-line);color:var(--jm-ink);border-radius:16px 16px 16px 4px}
+.bu .vl{display:flex;align-items:center;gap:6px;font:700 16px Inter;margin-bottom:3px;opacity:.95}
+.wave{display:inline-flex;gap:3px;align-items:center;height:16px}
+.wave i{width:3px;border-radius:2px;background:currentColor;display:block}
+.who2{font:650 16px Inter;color:var(--jm-ink-2);flex:none}
+.rcpt{flex:none;align-self:stretch;display:flex;gap:8px;align-items:center;font:600 16px/1.3 Inter;color:var(--jm-ok);background:var(--jm-ok-soft);border-radius:10px;padding:7px 12px}
+/* tablet tables */
+.tbx{border:1px solid var(--jm-line);border-radius:12px;overflow:hidden;background:#fff;flex:none}
+.tbx .tr2{display:grid;align-items:center;gap:8px;padding:7px 14px;border-top:1px solid var(--jm-line);font:500 16px/1.3 Inter,sans-serif;color:var(--jm-ink)}
+.tbx .tr2.h{border-top:0;background:var(--jm-surface-2);font:700 16px Inter;color:var(--jm-ink-2)}
+.tbx .tr2 b{font-weight:700;color:var(--jm-ink-strong)}
+.tiles{display:grid;gap:8px}
+.tile{background:#fff;border:1px solid var(--jm-line);border-radius:12px;padding:10px 14px}
+.tile .l{font:600 16px Inter;color:var(--jm-ink-2)}
+.tile .v{font:700 29px/1.05 Inter;color:var(--jm-accent);letter-spacing:-.02em;margin-top:4px}
+.tile .s{font:600 16px Inter;color:var(--jm-ink-2);margin-top:3px}
+.tile .s.ok{color:var(--jm-ok)}.tile .s.warn{color:var(--jm-warn)}
+/* keypad */
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kp i{height:50px;border-radius:12px;background:#fff;border:1px solid var(--jm-line);display:flex;align-items:center;justify-content:center;font:650 22px Inter;color:var(--jm-ink-strong);font-style:normal}
+.dots{display:flex;gap:14px;justify-content:center;margin:4px 0 10px}
+.dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--jm-accent);display:block}
+.dots i.f{background:var(--jm-accent)}
+.code{display:flex;gap:7px}
+.code i{flex:1;height:48px;border-radius:10px;border:1px solid var(--jm-line-strong);background:#fff;display:flex;align-items:center;justify-content:center;font:700 22px Inter;color:var(--jm-ink-strong);font-style:normal}
+.code i.cur{border:2px solid var(--jm-accent)}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld .lb{font:650 16px Inter;color:var(--jm-ink)}
+.fld .ip{height:46px;border-radius:10px;border:1px solid var(--jm-line-strong);background:#fff;display:flex;align-items:center;padding:0 14px;font:400 17px Inter;color:var(--jm-ink-strong)}
+.hero2{flex:none;background:var(--jm-brand-gradient);background-color:#1258b9;color:#fff;padding:22px 20px 20px}
+.hero2 .wm{font:800 30px Inter;letter-spacing:-.02em}
+.hero2 p{font:400 16px/1.4 Inter;opacity:.95;margin-top:4px;color:#fff}
+.mute{font:400 16px/1.38 Inter,sans-serif;color:var(--jm-ink-2)}
+.ctr{text-align:center}
+/* generic Claude-style chat frame (no marks) */
+.cl{--cl-bg:#F5F3EE;--cl-ink:#2B2A27;--cl-mut:#5C5A55;--cl-line:#DDD9CF}
+.win{border-radius:16px;overflow:hidden;border:2px solid #34415E;background:var(--cl-bg);box-shadow:0 30px 80px rgba(0,0,0,.55);display:flex;flex-direction:column;flex:none}
+.win .tb3{height:38px;flex:none;background:#E9E6DE;border-bottom:1px solid var(--cl-line);display:flex;align-items:center;gap:8px;padding:0 14px;font:600 16px Inter;color:var(--cl-mut)}
+.win .tb3 i{width:12px;height:12px;border-radius:50%;background:#C9C4B8;display:block}
+.cl .msgs{flex:1;min-height:0;padding:18px 26px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.cl .um{align-self:flex-end;background:#E7E3D9;color:var(--cl-ink);border-radius:14px;padding:10px 16px;font:400 17px/1.4 Georgia,"Times New Roman",serif;max-width:80%}
+.cl .am{color:var(--cl-ink);font:400 17px/1.45 Georgia,"Times New Roman",serif}
+.cl .tool{align-self:flex-start;display:inline-flex;gap:8px;align-items:center;border:1px solid var(--cl-line);border-radius:10px;padding:5px 12px;font:500 16px Inter;color:var(--cl-mut);background:#FBFAF7}
+.cl .appbox{border:1px dashed #A8A396;border-radius:14px;padding:10px;background:#FBFAF7}
+.cl .appbox .al{font:600 16px Inter;color:var(--cl-mut);margin:0 0 8px 4px}
+.cl .cin{flex:none;margin:0 26px 18px;height:54px;border-radius:16px;border:1px solid var(--cl-line);background:#fff;display:flex;align-items:center;padding:0 18px;font:400 17px Inter;color:var(--cl-mut);justify-content:space-between}
+.p1{display:inline-block;font:800 17px Inter;letter-spacing:.12em;text-transform:uppercase;color:#fff;background:#B5502F;padding:6px 14px;border-radius:999px}
+/* deck-side diagrams */
+.lane{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:center}
+.lane .who{font:800 22px var(--font);letter-spacing:.12em;text-transform:uppercase}
+.steps{display:flex;align-items:stretch;gap:12px}
+.steps .sp{flex:1;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:14px;padding:12px 16px;min-width:0}
+.steps .sp > b{display:block;font-size:22px;color:var(--text);font-weight:700;line-height:1.25}
+.steps .sp > span{display:block;font-size:18px;color:var(--muted);line-height:1.3;margin-top:3px}
+.steps .ar{color:var(--dim);font-size:30px;display:flex;align-items:center;flex:none}
+.code2{background:#080B12;border:1.5px solid var(--line-2);border-radius:16px;padding:16px 20px;font:500 17px/1.5 var(--mono);color:var(--muted);white-space:pre;overflow:hidden}
+.code2 .k{color:#A88EF3}.code2 .s{color:#68B583}.code2 .n{color:#D08A57}.code2 .c{color:var(--dim)}
+.hdr2{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.box5{background:var(--surface);border:1.5px solid var(--line-2);border-radius:16px;padding:14px 18px;min-width:0}
+.box5 h3{font-size:23px;margin-bottom:4px}
+.box5 p{font-size:18px;color:var(--muted);line-height:1.32}
+.box5.blue{border-color:var(--blue)}.box5.green{border-color:var(--green)}.box5.brown{border-color:var(--brown)}.box5.purple{border-color:var(--purple)}
+.box5.dash{border-style:dashed}
+.states{display:flex;flex-direction:column;gap:10px}
+.stx{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
+.stx p{font-size:19px;color:var(--muted);line-height:1.3}
+.stx p b{color:var(--text);font-weight:650}
+.stx .jmx{display:flex}
+/* slide layouts */
+.prin{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.pc1{padding:22px 24px;display:flex;flex-direction:column;gap:8px}
+.pc1 .vis{height:210px;border-radius:14px;background:#0E1420;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px}
+.pc1 .pn{font:700 18px var(--mono);color:var(--blue)}
+.pc1 h3{font-size:30px;margin:0}
+.pc1 p{font-size:22px;line-height:1.36}
+.mini{width:150px;height:180px;border-radius:18px;background:var(--jm-bg);border:3px solid #34415E;overflow:hidden;display:flex;flex-direction:column;gap:7px}
+.mini .mrow{display:flex;align-items:center;gap:6px;padding:4px 10px 0;font:700 16px Inter;color:var(--jm-ink-strong)}
+.mini .mbar{height:22px;margin:0 9px;border-radius:7px;background:#fff;border:1px solid var(--jm-line);border-top:4px solid #985027}
+.mini .mbar.s{border-top-color:var(--jm-line)}
+.mini .mask{margin:auto 8px 8px;height:36px;border-radius:999px;background:#fff;border:1px solid var(--jm-line);display:flex;align-items:center;justify-content:space-between;padding:0 3px 0 9px;font:400 16px Inter;color:var(--jm-ink-2)}
+.mini .mask .mic{width:24px;height:24px}
+.mini .mask .mic::before{width:7px;height:11px;top:4px;border-radius:4px}
+.mini .mask .mic::after{width:11px;height:6px;border-width:2px;top:10px}
+.vt .or{font:600 20px Inter;color:var(--muted)}
+.vt .tapb{width:110px;height:56px;font-size:20px}
+.vc{flex-direction:column;gap:10px!important}
+.vc .mc{width:230px;padding:8px 12px}
+.vc .c2{opacity:.9;transform:translateX(30px)}
+.vr{flex-wrap:wrap;padding:0 16px;align-content:center}
+.stvoc{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 6px}
+.stvoc .chp{font-size:18px;padding:5px 14px}
+/* tap vs voice */
+.tvv{display:flex;flex-direction:column;gap:22px}
+.tvv .steps .sp > b{font-size:23px}
+.tvv .steps .sp{display:flex;flex-direction:column;justify-content:center}
+.merge{display:flex;justify-content:center}
+.mpost{max-width:1100px;text-align:center;border-width:2px}
+.bestfor{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.bestfor .card{padding:18px 24px}.bestfor .card h3{font-size:25px;margin-bottom:4px}.bestfor .card p{font-size:22px}
+/* ease */
+.ease{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:640px;flex:none}
+.ease .card{padding:18px 20px}
+.ease .card h3{font-size:23px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ease .card p{font-size:20px;line-height:1.34}.ease .card p b{color:var(--text)}
+.kbig{width:72px;height:72px;border-radius:16px;background:var(--jm-surface-2);border:1px solid var(--jm-line-strong);display:flex;align-items:center;justify-content:center;font:700 36px Inter;color:var(--jm-ink-strong)}
+/* week */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;flex:none}
+.dc{background:#fff;border:1px solid var(--jm-line);border-radius:10px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:1px;font:600 16px Inter;color:var(--jm-ink-2)}
+.dc b{font:700 18px Inter;color:var(--jm-ink-strong)}
+.dc i{font-style:normal;font:600 16px Inter;color:var(--jm-accent);white-space:nowrap;letter-spacing:-.04em}
+.dc.sel{background:var(--jm-accent);border-color:var(--jm-accent);color:#fff}.dc.sel b,.dc.sel i{color:#fff}
+.dc.off i{color:var(--jm-ink-2)}
+.dc.dr{border-style:dashed;border-color:var(--jm-warn)}.dc.dr i{color:var(--jm-warn)}
+/* reports */
+.rpt{display:flex;flex-direction:column;gap:9px}
+.rpt .r{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 18px}
+.rpt .r b{font-size:21px;color:var(--text);font-weight:600}
+/* phase 1 */
+.p1grid{display:grid;grid-template-columns:auto 1fr auto;gap:26px;align-items:center}
+.p1mid{display:flex;flex-direction:column;gap:12px}
+.p1mid .box5 h3{font-size:22px}.p1mid .box5 p{font-size:17px}
+/* stack */
+.stack5{display:grid;grid-template-columns:1fr 70px 1fr 50px 1fr 50px 1fr 50px 1fr;align-items:stretch}
+.stack5 .box5{display:flex;flex-direction:column;gap:6px;padding:18px 18px}
+.stack5 .box5 h3{font-size:25px;margin:0}
+.stack5 .box5 p{font-size:19px}
+.n5{font:700 18px var(--mono);color:var(--dim)}
+.pp{margin-top:4px}
+.alt{margin-top:auto;border-top:1px dashed var(--line-2);padding-top:10px;font-size:18px;color:var(--muted);line-height:1.32}
+.alt b{color:var(--brown)}
+.ar5{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--blue);font-size:34px;gap:2px}
+.ar5 small{font:600 16px var(--mono);color:var(--blue);text-align:center;line-height:1.2}
+.back{margin-top:22px;display:flex;align-items:center;gap:14px;font-size:22px;color:var(--muted);border:1.5px dashed var(--purple);border-radius:14px;padding:12px 20px;background:var(--purple-soft)}
+.back span{color:var(--purple);font-size:30px}
+/* card contract */
+.cc{display:grid;grid-template-columns:560px 1fr 520px;gap:30px;align-items:start}
+.ccmid{display:flex;flex-direction:column;gap:14px;align-self:center}
+.ccmid .box5 h3{font-size:22px}.ccmid .box5 p{font-size:18px}
+/* voice pipeline */
+.vp .sp b{font-size:22px}
+.vp .sp span .pill{font-size:16px;padding:2px 8px;margin-left:2px}
+.eng3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:26px}
+.eng3 .card{padding:22px 26px}.eng3 .card h3{font-size:26px;margin-bottom:8px}.eng3 .card p{font-size:21px;line-height:1.38}.eng3 .card p b{color:var(--text)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:6px;font:500 16px/1.35 Inter,sans-serif;color:var(--jm-ink)}
+.g2 b{color:var(--jm-ink-strong)}
+/* size pass */
+.pc1 .vis{height:250px}.pc1 p{font-size:24px}.pc1 h3{font-size:32px}
+.stx p{font-size:22px}
+.side .card p{font-size:21px}.side .src,.src{font-size:18px}
+.tvv{gap:30px}.tvv .steps .sp{padding:20px 20px}.tvv .steps .sp > b{font-size:26px}.tvv .steps .sp > span{font-size:21px}
+.tvv .lane .who{font-size:26px}.mpost h3{font-size:28px}.mpost p{font-size:22px}
+.bestfor .card h3{font-size:28px}.bestfor .card p{font-size:24px}
+.ease .card p{font-size:21px}.ease .card h3{font-size:25px}
+.have.tight .row p{font-size:22px}
+.stack5 .box5 h3{font-size:28px}.stack5 .box5 p{font-size:21px}.alt{font-size:20px}.back{font-size:24px}
+.stack5 .box5{padding:22px 20px}
+.cc{grid-template-columns:620px 1fr 560px}.code2{font-size:20px}.ccmid .box5 h3{font-size:25px}.ccmid .box5 p{font-size:20px}
+.vp .sp{padding:18px 18px}.vp .sp > b{font-size:24px}.vp .sp > span{font-size:20px}
+.eng3{margin-top:34px}.eng3 .card h3{font-size:28px}.eng3 .card p{font-size:23px}
+.evb .have .row h3{font-size:25px}.evb .have .row p{font-size:20px}.evb .have .row{padding:13px 20px}
+.p1mid .box5 h3{font-size:23px}.p1mid .box5 p{font-size:19px}
+.rpt .r{padding:14px 20px}.rpt .r b{font-size:23px}
+.vp .sp{padding:24px 20px}.vp .sp > b{font-size:26px}.vp .sp > span{font-size:21px}.eng3 .card{padding:28px 30px}.eng3 .card p{font-size:24px}.eng3 .card h3{font-size:30px}
+/* ============ OWNERSHIP ADDITIONS: desktop frame, charts, owner mockups ============ */
+.smp{display:inline-block;font:700 16px/1.3 Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#5b3fc4;background:#eee8ff;border-radius:999px;padding:1px 10px;white-space:nowrap}
+.sbar .smp{font-size:16px;padding:0 9px}
+.dt{position:relative;border-radius:18px;background:#02040A;border:2px solid #34415E;box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden;flex:none;display:flex;flex-direction:column}
+.dt .tb4{height:38px;flex:none;background:#1A2335;display:flex;align-items:center;gap:8px;padding:0 14px;font:600 16px Inter,sans-serif;color:#A3AEC3}
+.dt .tb4 i{width:12px;height:12px;border-radius:50%;background:#34415E;display:block}
+.dt .tb4 .url{margin-left:12px;flex:1;background:#0E1420;border-radius:8px;padding:3px 12px;color:#A3AEC3}
+.dt .scr{border-radius:0;flex:1;min-height:0}
+.hd .rt{display:flex;gap:8px;align-items:center;flex:none}
+.seg{display:inline-flex;border:1px solid var(--jm-line-strong);border-radius:10px;overflow:hidden;flex:none}
+.seg span{padding:3px 11px;font:600 16px/1.35 Inter;color:var(--jm-ink-2);background:#fff;border-left:1px solid var(--jm-line)}
+.seg span:first-child{border-left:0}
+.seg span.on{background:var(--jm-accent);color:#fff}
+.g{display:grid;gap:10px;min-height:0}
+.pnl{background:#fff;border:1px solid var(--jm-line);border-radius:14px;padding:10px 14px;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
+.pnl .pt{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 17px/1.25 Inter;color:var(--jm-ink-strong)}
+.pnl .pt small{font:500 16px Inter;color:var(--jm-ink-2)}
+.pnl svg{display:block}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 16px/1.3 Inter;color:var(--jm-ink-2)}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.big{font:750 30px/1.05 Inter;color:var(--jm-ink-strong);letter-spacing:-.02em}
+.big.acc{color:var(--jm-accent)}
+.sc{background:#fff;border:1px solid var(--jm-line);border-top:5px solid var(--sa,#1258b9);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.sc .eb{color:var(--sa,#1258b9)}
+.sc .prog i{background:var(--sa,#1258b9)}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:8px;font:500 16px/1.3 Inter;color:var(--jm-ink);padding-top:5px;border-top:1px solid var(--jm-line)}
+.kv b{font-weight:700;color:var(--jm-ink-strong)}
+.chp.gray{background:#eef1f5;color:#4a5568;box-shadow:inset 0 0 0 1px #d5dbe4}
+.att{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--jm-line);font:500 16px/1.3 Inter;color:var(--jm-ink)}
+.att:first-of-type{border-top:0}
+.att b{color:var(--jm-ink-strong);font-weight:700}
+.att .usd{font:700 16px Inter;color:var(--jm-ink-strong);white-space:nowrap}
+.dh{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tbx .tr2.sel{background:var(--jm-accent-soft)}
+.num{text-align:right}
+.srcs{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.srcs .chp{font-size:16px}
+.ans{background:#fff;border:1px solid var(--jm-line);border-left:4px solid var(--jm-accent);border-radius:12px;padding:9px 12px;flex:none;display:flex;flex-direction:column;gap:4px}
+.ans .tt{font:700 17px/1.25 Inter;color:var(--jm-ink-strong)}
+.ans .ln{font-size:16px}
+/* notifications */
+.lock{background:linear-gradient(160deg,#0b2a5c,#071e46 55%,#1a1030);color:#fff}
+.lock .sbar{color:#fff}
+.lock .clk{font:300 64px/1 Inter;text-align:center;margin-top:12px;color:#fff}
+.lock .dte{font:500 17px Inter;text-align:center;opacity:.9;margin-bottom:12px;color:#fff}
+.nt{margin:0 10px 8px;background:rgba(255,255,255,.93);border-radius:16px;padding:9px 12px;color:#142943;flex:none}
+.nt .nh{display:flex;justify-content:space-between;font:700 16px Inter;color:#5a6b83;letter-spacing:.04em;text-transform:uppercase}
+.nt .nb{font:600 16px/1.32 Inter;color:#071e46;margin-top:3px}
+.nt .nb span{font-weight:400;color:#142943}
+/* timeline */
+.tl{display:flex;flex-direction:column;gap:12px}
+.tl .ti{display:grid;grid-template-columns:150px 1fr;gap:18px;align-items:start;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:14px;padding:14px 20px}
+.tl .ti .tm{font:700 21px var(--mono);color:var(--text);line-height:1.25}
+.tl .ti .tm small{display:block;font:600 16px var(--font);color:var(--dim);margin-top:4px;letter-spacing:.04em}
+.tl .ti h3{font-size:24px;margin-bottom:3px}
+.tl .ti p{font-size:19px;color:var(--muted);line-height:1.32}
+.tl .ti .chips{margin-top:6px;gap:6px}
+.tl .ti .pill{font-size:16px;padding:3px 10px}
+/* matrix */
+.mx{display:grid;grid-template-columns:1fr repeat(4,118px);border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
+.mx > div{padding:11px 14px;border-top:1px solid var(--line);font-size:20px;color:var(--muted);display:flex;align-items:center;line-height:1.25}
+.mx > div.h{border-top:0;background:var(--surface-2);font:700 16px var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);justify-content:center}
+.mx > div.h.l{justify-content:flex-start}
+.mx > div.c{justify-content:center;font-weight:700}
+.mx b{color:var(--text);font-weight:650}
+.mx small{display:block;font-size:16px;color:var(--dim);margin-top:2px}
+.mx .y{color:var(--green)}.mx .v{color:var(--blue);font-size:17px}.mx .n{color:var(--dim)}
+/* drill path */
+.dp{display:grid;grid-template-columns:1fr 46px 1fr 46px 1fr 46px 1fr;align-items:stretch}
+.dp .ar{display:flex;align-items:center;justify-content:center;color:var(--blue);font-size:34px}
+.dps{display:flex;flex-direction:column;gap:10px;min-width:0}
+.dps .lv{font:700 18px var(--mono);color:var(--dim);letter-spacing:.06em}
+.dps .lv b{color:var(--blue)}
+.dpc{border-radius:20px;border:2px solid #34415E;background:#02040A;padding:8px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.dpc .scr{border-radius:14px;height:500px}
+.dps p.dn{font-size:19px;color:var(--muted);line-height:1.32}
+.dps p.dn b{color:var(--text)}
+/* engineering */
+.pipe{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr 40px 1fr 40px 1fr;align-items:stretch}
+.pipe .ar5{font-size:30px}
+.pipe .box5{display:flex;flex-direction:column;gap:6px;padding:16px 16px}
+.pipe .box5 h3{font-size:23px;margin:0}
+.pipe .box5 p{font-size:18px}
+.pipe .box5 .mono{font-size:16px;color:var(--text);word-break:break-word;line-height:1.35}
+.cad{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;margin-top:22px}
+.cad .card{padding:18px 24px}
+.cad .card h3{font-size:24px;margin-bottom:8px}
+.cad .r3{display:grid;grid-template-columns:230px 1fr;gap:6px 14px;font-size:19px;color:var(--muted);line-height:1.3}
+.cad .r3 b{color:var(--text);font-weight:650}
+.cad .card p{font-size:20px;line-height:1.36;color:var(--muted)}
+.cad .card p b{color:var(--text)}
+.math{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.math .code2{font-size:18px;line-height:1.5;white-space:pre-wrap}
+.math .lbl{font:700 16px var(--font);letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
+.p5{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:22px}
+.p5 .st5{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:14px;padding:12px 14px}
+.p5 .st5 b{display:block;font-size:20px;color:var(--text);line-height:1.2}
+.p5 .st5 span{display:block;font-size:17px;color:var(--muted);line-height:1.3;margin-top:4px}
+.p5 .st5.ai{border-top-color:var(--purple)}.p5 .st5.hu{border-top-color:var(--green)}.p5 .st5.wb{border-top-color:var(--brown);border-style:dashed;border-top-style:solid}
+.eng3c{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px}
+.eng3c .card{padding:20px 24px;display:flex;flex-direction:column;gap:10px}
+.eng3c .card h3{font-size:26px;margin:0}
+.eng3c .card p{font-size:20px;line-height:1.36}
+.eng3c .card p b{color:var(--text)}
+.eng3c .code2{font-size:16px;line-height:1.45;white-space:pre-wrap;padding:12px 14px}
+.tools{display:flex;flex-direction:column;gap:7px}
+.tools div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line-2);border-radius:10px;padding:7px 12px;font:500 17px var(--mono);color:var(--text)}
+.tools div .pill{font-size:16px;padding:2px 9px}
+.aud{display:flex;flex-direction:column;gap:6px}
+.aud div{font:500 16px/1.35 var(--mono);color:var(--muted);background:#080B12;border:1px solid var(--line-2);border-radius:10px;padding:7px 11px}
+.aud div b{color:var(--text);font-weight:600}
+/* priorities */
+.pri{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.pri .card{padding:16px 20px;display:flex;flex-direction:column;gap:6px}
+.pri .card h3{font-size:23px;margin:0;line-height:1.2}
+.pri .card p{font-size:19px;line-height:1.34}
+.pri .who{display:flex;gap:6px}
+.pri .who .pill{font-size:16px;padding:2px 9px}
+.pri .slug{margin-top:auto;font:500 16px var(--mono);color:var(--dim);word-break:break-all;line-height:1.3}
+.side2{display:flex;flex-direction:column;gap:14px;min-width:0;flex:1}
+.side2 .card{padding:16px 20px}
+.side2 .card h3{font-size:23px;margin-bottom:4px}
+.side2 .card p{font-size:19px;line-height:1.34}
+.side2 .card p b{color:var(--text);font-weight:650}
+.side2 .src{font-size:16px}
+.frames.l{justify-content:flex-start}
+/* fix pass */
+.jmx .bd{margin-top:0}.jmx .ask{margin-top:0}.tools{margin-top:0}.pipe{margin-top:0}
+.phw .cap{max-width:560px}
+.lock .clk{line-height:1.15}
+.pri .card h3{font-size:25px}.pri .card p{font-size:21px}.pri{gap:18px}
+.dpc .scr{height:420px}.dps p.dn{font-size:21px}
+.math .code2{font-size:21px}.p5 .st5 b{font-size:23px}.p5 .st5 span{font-size:19px}.p5 .st5{padding:16px 16px}.p5{margin-top:28px}
+.pipe .box5 p{font-size:20px}.pipe .box5 .mono{font-size:17px}.pipe .box5 h3{font-size:25px}
+.cad .r3{font-size:21px;grid-template-columns:250px 1fr;gap:8px 16px}.cad .card p{font-size:23px}.cad .card h3{font-size:27px}.cad{margin-top:28px}
+.eng3c .card p{font-size:21px}
+.p5 .st5 b{font-size:24px!important}.p5 .st5 span{font-size:20px!important;line-height:1.3!important}.p5 .st5{padding:18px 18px!important}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+<main id="deck">
+
+<section class="slide s-title" data-title="Ownership Screens &amp; Reporting">
+  <canvas class="starmap" id="title-starmap" aria-label="Constellation of the ownership setup: Toast, Inventory, Scheduling and Accounting feed Supabase; the brain and the owner agent sit between the data and the owner screens"></canvas>
+  <div class="kicker">JayMax Restaurant Group · Ownership · Working draft</div>
+  <h1>Ownership<br><span class="accent">Screens.</span></h1>
+  <p class="sub">Live costs, sales and the floor from Toast:<br>what you see, ask and control.</p>
+  <div class="brandbar">
+    <div><span class="dot" style="background:var(--blue)"></span>Bert's</div>
+    <div><span class="dot" style="background:var(--brown)"></span>Rudd's</div>
+    <div><span class="dot" style="background:var(--green)"></span>Papa Leone's</div>
+  </div>
+  <p class="meta"><b>Jeff Welch</b> &nbsp;·&nbsp; for Jay &amp; Rudd &nbsp;·&nbsp; Nov 30, 2026</p>
+</section>
+
+<section class="slide" data-title="What matters to Jay and Rudd">
+  <span class="tag draft">Working draft</span><span class="tag">Proposed</span>
+  <div class="kicker"><span class="num">02</span>What matters to Jay and Rudd</div>
+  <h2>Built around what you already ask for.</h2>
+  <div class="pri">
+    <div class="card bt-blue"><div class="who"><span class="pill bl">Jay</span></div><h3>Weekly prime cost per store, first</h3><p>Jay&#39;s pipeline: pull, check it&#39;s complete, calculate, let AI explain the exceptions, a person approves.</p><div class="slug">brain · retrieval-to-approval-pipeline-for-jmax-numbers…</div></div>
+    <div class="card bt-green"><div class="who"><span class="pill pr">Owners</span></div><h3>Red, yellow, green, and gray</h3><p>Never grade bad data. Rank the attention list by dollars. Every red becomes a task.</p><div class="slug">brain · financial-dashboard-concept-red-yellow-green…</div></div>
+    <div class="card bt-brown"><div class="who"><span class="pill tb">Rudd</span></div><h3>Two labor lenses, every day</h3><p>Rudd wants the GM view (hourly) and the owner view (plus managers and taxes), and staffing that follows demand.</p><div class="slug">brain · rudd-history-2026-11-25-metric-01</div></div>
+    <div class="card bt-purple"><div class="who"><span class="pill tb">Rudd</span></div><h3>Unknown is not zero</h3><p>One loaded prime-cost definition. The chosen week drives every total. Show who changed what.</p><div class="slug">brain · jay-codex-backfill-2026-11-25-cfo-design</div></div>
+    <div class="card bt-brown"><div class="who"><span class="pill bl">Jay</span><span class="pill tb">Rudd</span></div><h3>Recipe cost vs actual</h3><p>Find the gap: portions, cheese use, extras leaving the kitchen without a charge.</p><div class="slug">brain · bert-s-food-cost-and-menu-engineering-review… · rudd-s-food-cost-gap…</div></div>
+    <div class="card bt-blue"><div class="who"><span class="pill bl">Jay</span></div><h3>Discounts and menu clutter</h3><p>Toast&#39;s pilot review flagged discounts, a cluttered menu and typed special requests at Bert&#39;s.</p><div class="slug">brain · toast-iq-operate-pilot-with-toast-professional…</div></div>
+    <div class="card bt-green"><div class="who"><span class="pill pr">Owners</span></div><h3>Toast&#39;s forecast sets the day</h3><p>Scale prep to Toast&#39;s sales projection, and judge each day against it.</p><div class="slug">brain · bulk-prep-forecasts-scaled-to-toast-s-sales-projection</div></div>
+    <div class="card bt-purple"><div class="who"><span class="pill ex">Jeff</span><span class="pill bl">Jay</span></div><h3>True labor, not Toast&#39;s estimate</h3><p>Toast labor leaves out payroll taxes and salaried staff. The owner number must include them.</p><div class="slug">brain · toast-api-integration-and-deployment-strategy…</div></div>
+  </div>
+  <div class="callout purple" style="margin-top:22px"><b>Sample data.</b> The brain told us what matters, not the figures. Every number, name and chart in the mockups is invented, and each screen carries a <span class="smp">Sample data</span> chip. Servers are <b>Server A–F</b>.</div>
+</section>
+
+<section class="slide" data-title="Owner home">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">03</span>Owner home · all stores, live</div>
+  <h2>One look: every store, right now.</h2>
+  <div class="frames"><div class="phw"><div class="dt" style="width:1150px;height:600px"><div class="tb4"><i></i><i></i><i></i><span class="url">jmax.app/owner</span><span class="smp">Sample data</span></div><div class="scr jmx" data-store="owner"><div class="strip"></div><div class="hd"><div class="t"><div class="eb">OWNER · ALL STORES · TUE DEC 1</div><h4>Today, live</h4></div><div class="rt"><span class="chp ok">Live · as of 7:42 PM</span></div><div class="av">JA</div></div><div class="bd" style="gap:10px;padding:12px 16px">
+  <div class="dh"><span class="mute" style="font-weight:600">Data health</span><span class="chp ok">Toast sales · 7:30 PM</span><span class="chp ok">Time punches · live</span><span class="chp warn">Invoices · through Mon</span><span class="chp ok">Count · Sun night</span></div>
+  <div class="g" style="grid-template-columns:repeat(3,1fr)">
+    <div class="sc" style="--sa:#1258b9"><div class="eb"><span class="mark mk-b"></span>&nbsp; Bert's</div>
+  <div class="row1" style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">$7,410</div><div class="mute">of $9,800 forecast</div></div>
+  <div class="prog" style="margin-top:0"><i style="width:76%"></i></div>
+  <div class="kv"><span>Prime cost, week</span><span class="chp ok">57.8%</span></div>
+  <div class="kv"><span>Labor now (owner lens)</span><span class="chp warn">27.9%</span></div>
+  <div class="kv"><span>Alerts</span><b>1</b></div></div>
+    <div class="sc" style="--sa:#985027"><div class="eb"><span class="mark mk-r"></span>&nbsp; Rudd's</div>
+  <div class="row1" style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">$4,960</div><div class="mute">of $6,100 forecast</div></div>
+  <div class="prog" style="margin-top:0"><i style="width:81%"></i></div>
+  <div class="kv"><span>Prime cost, week</span><span class="chp bad">62.4%</span></div>
+  <div class="kv"><span>Labor now (owner lens)</span><span class="chp ok">24.6%</span></div>
+  <div class="kv"><span>Alerts</span><b>2</b></div></div>
+    <div class="sc" style="--sa:#356344"><div class="eb"><span class="mark mk-p"></span>&nbsp; Papa Leone's</div>
+  <div class="row1" style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">$3,880</div><div class="mute">of $4,300 forecast</div></div>
+  <div class="prog" style="margin-top:0"><i style="width:90%"></i></div>
+  <div class="kv"><span>Prime cost, week</span><span class="chp gray">No data</span></div>
+  <div class="kv"><span>Labor now (owner lens)</span><span class="chp ok">22.1%</span></div>
+  <div class="kv"><span>Alerts</span><b>1</b></div></div>
+  </div>
+  <div class="pnl"><div class="pt">Needs you, ranked by dollars <small>3 open · each red is a task</small></div>
+    <div class="att"><span class="chp bad">Act now</span><span><b>Rudd's</b> · food cost 2.1 pts over recipe, mostly cheese</span><span class="usd">≈ $640 / wk</span></div>
+    <div class="att"><span class="chp warn">Watch</span><span><b>Bert's</b> · labor over band 2–4 PM, 3rd day running</span><span class="usd">≈ $190 today</span></div>
+    <div class="att"><span class="chp gray">No data</span><span><b>Papa Leone's</b> · Monday invoices not posted, prime cost held</span><span class="usd">—</span></div>
+  </div>
+</div></div></div><div class="cap"><b>Desktop / tablet: the owner home</b>All stores, live sales against Toast&#39;s forecast, prime cost graded</div></div><div class="phw"><div class="ph sm"><div class="scr jmx" data-store="owner"><div class="sbar"><span>7:42</span><span class="smp">Sample data</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">OWNER · NOW</div><h4>All stores</h4></div><div class="av">JA</div></div><div class="bd">
+  <div class="mc rule"><div class="eb">Sales today</div><div class="row1"><div class="big acc">$16,250</div><span class="chp ok">80% of fcst</span></div><div class="prog"><i style="width:80%"></i></div></div>
+  <div class="mc"><div class="ln"><span><span class="mark mk-b"></span>&nbsp; Bert's</span><span class="chp ok">57.8%</span></div>
+    <div class="ln"><span><span class="mark mk-r"></span>&nbsp; Rudd's</span><span class="chp bad">62.4%</span></div>
+    <div class="ln"><span><span class="mark mk-p"></span>&nbsp; Papa Leone's</span><span class="chp gray">No data</span></div><div class="sb2">Prime cost, this week</div></div>
+  <div class="mc warn"><div class="tt">2 need you</div><div class="sb2">Rudd's cheese use · Bert's 2–4 PM labor</div></div>
+</div><div class="ask"><div class="in">Ask JMAX…</div><div class="mic"></div></div></div></div><div class="cap"><b>Phone</b>Same numbers, one thumb</div></div></div>
+</section>
+
+<section class="slide" data-title="Prime cost live">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">04</span>Prime cost · live</div>
+  <h2>Prime cost by store, against your band.</h2>
+  <div class="frames"><div class="phw"><div class="tf" style="width:1010px;height:640px"><div class="scr jmx" data-store="owner"><div class="sbar"><span>9:12 PM</span><span class="smp">Sample data</span><span>Wi-Fi ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">PRIME COST · WEEK OF NOV 25 – DEC 1</div><h4>Prime cost by store</h4></div><div class="rt"><span class="seg"><span class="on">All</span><span>Bert's</span><span>Rudd's</span><span>Papa L.</span></span></div></div><div class="bd" style="padding:10px 14px">
+  <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+    <div class="tile"><div class="l">Combined</div><div class="v">59.4%</div><div class="s ok">In band · ▼ 0.3 pts</div></div>
+    <div class="tile"><div class="l"><span class="mark mk-b"></span>&nbsp; Bert's</div><div class="v">57.8%</div><div class="s ok">In band</div></div>
+    <div class="tile"><div class="l"><span class="mark mk-r"></span>&nbsp; Rudd's</div><div class="v" style="color:var(--jm-bad)">62.4%</div><div class="s warn">Red · 2nd week</div></div>
+    <div class="tile"><div class="l"><span class="mark mk-p"></span>&nbsp; Papa Leone's</div><div class="v" style="color:#4a5568">58.3%*</div><div class="s">*Thu–Wed week, so far</div></div>
+  </div>
+  <div class="g" style="grid-template-columns:1fr auto">
+    <div class="pnl"><div class="pt">8-week trend <small>green band = owner target</small></div><svg width="560" height="290" viewBox="0 0 560 290"><rect x="46" y="118.9" width="504" height="90.7" fill="#e3f3ea"/><line x1="46" x2="550" y1="227.7" y2="227.7" stroke="#dce5f1"/><text x="40.0" y="232.7" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">54%</text><line x1="46" x2="550" y1="173.3" y2="173.3" stroke="#dce5f1"/><text x="40.0" y="178.3" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">57%</text><line x1="46" x2="550" y1="118.9" y2="118.9" stroke="#dce5f1"/><text x="40.0" y="123.9" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">60%</text><line x1="46" x2="550" y1="64.4" y2="64.4" stroke="#dce5f1"/><text x="40.0" y="69.4" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">63%</text><line x1="46" x2="550" y1="10.0" y2="10.0" stroke="#dce5f1"/><text x="40.0" y="15.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">66%</text><text x="46.0" y="284.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Oct 13</text><text x="190.0" y="284.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Oct 27</text><text x="334.0" y="284.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Nov 10</text><text x="478.0" y="284.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Nov 24</text><text x="550.0" y="284.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Dec 1</text><polyline points="46.0,147.9 118.0,135.2 190.0,162.4 262.0,140.6 334.0,129.7 406.0,151.5 478.0,157.0 550.0,158.8" fill="none" stroke="#1258b9" stroke-width="3"  stroke-linejoin="round"/><circle cx="550.0" cy="158.8" r="4.5" fill="#1258b9"/><polyline points="46.0,100.7 118.0,115.2 190.0,86.2 262.0,73.5 334.0,98.9 406.0,64.4 478.0,78.9 550.0,75.3" fill="none" stroke="#985027" stroke-width="3"  stroke-linejoin="round"/><circle cx="550.0" cy="75.3" r="4.5" fill="#985027"/><polyline points="46.0,175.1 118.0,166.0 190.0,140.6 262.0,169.7 334.0,182.4 406.0,157.0 478.0,153.3 550.0,149.7" fill="none" stroke="#356344" stroke-width="3" stroke-dasharray="6 5" stroke-linejoin="round"/><circle cx="550.0" cy="149.7" r="4.5" fill="#356344"/></svg>
+      <div class="lg"><span><i style="background:#1258b9"></i>Bert's</span><span><i style="background:#985027"></i>Rudd's</span><span><i style="background:#356344"></i>Papa Leone's</span></div></div>
+    <div class="pnl"><div class="pt">Food + labor <small>this week</small></div><svg width="330" height="290" viewBox="0 0 330 290"><line x1="40" x2="324" y1="264.0" y2="264.0" stroke="#dce5f1"/><text x="34.0" y="269.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">0%</text><line x1="40" x2="324" y1="200.5" y2="200.5" stroke="#dce5f1"/><text x="34.0" y="205.5" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">20%</text><line x1="40" x2="324" y1="137.0" y2="137.0" stroke="#dce5f1"/><text x="34.0" y="142.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">40%</text><line x1="40" x2="324" y1="73.5" y2="73.5" stroke="#dce5f1"/><text x="34.0" y="78.5" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">60%</text><line x1="40" x2="324" y1="10.0" y2="10.0" stroke="#dce5f1"/><text x="34.0" y="15.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">80%</text><rect x="63.7" y="168.4" width="47.3" height="95.6" fill="#1258b9" rx="2"/><rect x="63.7" y="80.5" width="47.3" height="87.9" fill="#7fa8e0" rx="2"/><text x="87.3" y="74.5" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="middle">57.8%</text><text x="87.3" y="284.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Bert's</text><rect x="158.3" y="155.4" width="47.3" height="108.6" fill="#985027" rx="2"/><rect x="158.3" y="65.9" width="47.3" height="89.5" fill="#d6a988" rx="2"/><text x="182.0" y="59.9" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="middle">62.4%</text><text x="182.0" y="284.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Rudd's</text><rect x="253.0" y="165.6" width="47.3" height="98.4" fill="#356344" rx="2"/><rect x="253.0" y="78.9" width="47.3" height="86.7" fill="#93b59d" rx="2"/><text x="276.7" y="72.9" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="middle">58.3%</text><text x="276.7" y="284.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Papa L.</text><line x1="40" x2="324" y1="73.5" y2="73.5" stroke="#b3261e" stroke-width="2" stroke-dasharray="6 4"/><text x="324.0" y="67.5" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#b3261e" text-anchor="end">target 60%</text></svg>
+      <div class="lg"><span><i style="background:#1258b9"></i>Food (dark)</span><span><i style="background:#7fa8e0"></i>Labor (light)</span></div></div>
+  </div>
+</div></div></div><div class="cap"><b>Tablet: prime cost</b>Trend, target band, and the food and labor split</div></div>
+    <div class="side2">
+      <div class="card"><h3>One loaded definition</h3><p><b>(Food + all labor) ÷ net sales.</b> Labor includes managers and payroll taxes, so it matches the owner lens Rudd asked for.</p></div>
+      <div class="card"><h3>Where each piece comes from</h3><p><b>Sales:</b> Toast. <b>Food:</b> Inventory counts, invoices, transfers. <b>Labor:</b> time punches plus salaried and taxes from Accounting.</p></div>
+      <div class="card"><h3>Gray, never a guess</h3><p>If invoices or a count are missing, the store shows <b>No data</b> with the reason, not a number.</p></div>
+      <div class="card"><h3>Your band, your call</h3><p>Owners set the target band per concept. The agent explains a miss; it never moves the line.</p></div>
+    </div></div>
+</section>
+
+<section class="slide" data-title="Food cost">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">05</span>Food cost · theoretical vs actual</div>
+  <h2>What it should have cost, and what it did.</h2>
+  <div class="frames"><div class="phw"><div class="tf" style="width:1040px;height:560px"><div class="scr jmx" data-store="rudds"><div class="sbar"><span>9:12 PM</span><span class="smp">Sample data</span><span>Wi-Fi ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">FOOD COST · RUDD'S · WK NOV 25 – DEC 1</div><h4>Recipe cost vs actual</h4></div><div class="rt"><span class="chp bad">Gap 2.5 pts · ≈ $710</span></div></div><div class="bd" style="padding:10px 14px">
+  <div class="g" style="grid-template-columns:auto 1fr">
+    <div class="pnl"><div class="pt">Where the gap went <small>points of sales</small></div><svg width="560" height="250" viewBox="0 0 560 250"><line x1="44" x2="554" y1="220.0" y2="220.0" stroke="#dce5f1"/><text x="38.0" y="225.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">26%</text><line x1="44" x2="554" y1="171.5" y2="171.5" stroke="#dce5f1"/><text x="38.0" y="176.5" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">28%</text><line x1="44" x2="554" y1="123.0" y2="123.0" stroke="#dce5f1"/><text x="38.0" y="128.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">30%</text><line x1="44" x2="554" y1="74.5" y2="74.5" stroke="#dce5f1"/><text x="38.0" y="79.5" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">32%</text><line x1="44" x2="554" y1="26.0" y2="26.0" stroke="#dce5f1"/><text x="38.0" y="31.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">34%</text><rect x="64.4" y="132.7" width="61.2" height="87.3" fill="#1258b9" rx="3"/><text x="95.0" y="125.7" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="middle">29.6%</text><text x="95.0" y="242.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Recipe</text><rect x="166.4" y="118.1" width="61.2" height="14.6" fill="#8a5a12" rx="3"/><text x="197.0" y="111.1" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="middle">+0.6</text><text x="197.0" y="242.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Waste</text><rect x="268.4" y="106.0" width="61.2" height="12.1" fill="#834565" rx="3"/><text x="299.0" y="99.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="middle">+0.5</text><text x="299.0" y="242.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Comps/voids</text><rect x="370.4" y="72.1" width="61.2" height="33.9" fill="#b3261e" rx="3"/><text x="401.0" y="65.1" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="middle">+1.4</text><text x="401.0" y="242.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Unexplained</text><rect x="472.4" y="72.1" width="61.2" height="147.9" fill="#985027" rx="3"/><text x="503.0" y="65.1" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="middle">32.1%</text><text x="503.0" y="242.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Actual</text></svg></div>
+    <div class="pnl"><div class="pt">Top variance items <small>used vs recipe</small></div>
+      <div class="tbx"><div class="tr2 h" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><span>Item</span><span class="num">Recipe</span><span class="num">Used</span><span class="num">Over</span></div>
+        <div class="tr2 sel" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><b>Mozzarella</b><span class="num">180 lb</span><span class="num">214 lb</span><b class="num" style="color:var(--jm-bad)">$128</b></div>
+        <div class="tr2" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><b>Wings</b><span class="num">310 lb</span><span class="num">326 lb</span><b class="num">$61</b></div>
+        <div class="tr2" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><b>Pizza dough</b><span class="num">240 ea</span><span class="num">252 ea</span><b class="num">$22</b></div>
+        <div class="tr2" style="grid-template-columns:1.5fr 1fr 1fr 1fr"><b>Ranch</b><span class="num">9 gal</span><span class="num">10 gal</span><b class="num">$18</b></div>
+      </div>
+      <div class="mute">Waste and comps come from the logs; the rest is <b style="color:var(--jm-bad)">unexplained</b> and becomes a task.</div>
+    </div>
+  </div>
+  <div class="dh"><span class="chp">Recipe cost uses each item's latest purchase at this store</span><span class="chp info">Tap an item to see the recipe</span></div>
+</div></div></div><div class="cap"><b>Tablet: food cost</b>Theoretical (recipe × sold) vs actual (counts and invoices)</div></div><div class="phw"><div class="ph sm"><div class="scr jmx" data-store="rudds"><div class="sbar"><span>9:05</span><span class="smp">Sample data</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RECIPE · RUDD'S</div><h4>Large cheese pizza</h4></div></div><div class="bd">
+  <div class="mc"><div class="ln"><span>Dough ball, 22 oz</span><span class="q">$0.94</span></div>
+    <div class="ln"><span>Pizza sauce, 6 oz</span><span class="q">$0.41</span></div>
+    <div class="ln"><span>Mozzarella, 15 oz</span><span class="q">$2.12</span></div>
+    <div class="ln"><span>Box + liner</span><span class="q">$0.58</span></div></div>
+  <div class="mc acc"><div class="ln"><span>Plate cost</span><span class="q">$4.05</span></div><div class="ln"><span>Menu price</span><span class="q">$17.99</span></div><div class="ln"><span><b>Food cost</b></span><span class="chp ok">22.5%</span></div></div>
+  <div class="mc warn"><div class="tt">Used 18.2 oz cheese / pie</div><div class="sb2">vs 15 oz recipe, last 7 days</div></div>
+</div></div></div><div class="cap"><b>Phone: recipe drill-down</b>Portion × latest cost, item by item</div></div></div>
+</section>
+
+<section class="slide" data-title="Labor cost">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">06</span>Labor cost · scheduled vs actual</div>
+  <h2>Labor that follows the sales curve.</h2>
+  <div class="frames"><div class="phw"><div class="dt" style="width:1180px;height:520px"><div class="tb4"><i></i><i></i><i></i><span class="url">jmax.app/owner</span><span class="smp">Sample data</span></div><div class="scr jmx" data-store="owner"><div class="strip"></div><div class="hd"><div class="t"><div class="eb">LABOR · BERT'S · TODAY</div><h4>Labor % by hour, against sales</h4></div><div class="rt"><span class="seg"><span>GM lens · hourly</span><span class="on">Owner lens · all-in</span></span></div></div><div class="bd" style="padding:10px 14px">
+  <div class="g" style="grid-template-columns:auto 1fr">
+    <div class="pnl"><div class="pt">Sales (bars) and labor % (line) <small>band 20–28%</small></div><svg width="700" height="300" viewBox="0 0 700 300"><rect x="50" y="126.6" width="604" height="65.5" fill="#e3f3ea"/><line x1="50" x2="654" y1="274.0" y2="274.0" stroke="#dce5f1"/><text x="44.0" y="279.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$0</text><line x1="50" x2="654" y1="208.5" y2="208.5" stroke="#dce5f1"/><text x="44.0" y="213.5" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$500</text><line x1="50" x2="654" y1="143.0" y2="143.0" stroke="#dce5f1"/><text x="44.0" y="148.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$1k</text><line x1="50" x2="654" y1="77.5" y2="77.5" stroke="#dce5f1"/><text x="44.0" y="82.5" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$1.5k</text><line x1="50" x2="654" y1="12.0" y2="12.0" stroke="#dce5f1"/><text x="44.0" y="17.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$2k</text><text x="660.0" y="279.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#b3261e" text-anchor="start">10%</text><text x="660.0" y="213.5" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#b3261e" text-anchor="start">18%</text><text x="660.0" y="148.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#b3261e" text-anchor="start">26%</text><text x="660.0" y="82.5" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#b3261e" text-anchor="start">34%</text><text x="660.0" y="17.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#b3261e" text-anchor="start">42%</text><rect x="59.6" y="166.6" width="31.2" height="107.4" fill="#1258b9" opacity=".28" rx="3"/><text x="75.2" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">11a</text><rect x="109.9" y="84.1" width="31.2" height="189.9" fill="#1258b9" opacity=".28" rx="3"/><text x="125.5" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">12p</text><rect x="160.2" y="119.4" width="31.2" height="154.6" fill="#1258b9" opacity=".28" rx="3"/><text x="175.8" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">1p</text><rect x="210.6" y="200.6" width="31.2" height="73.4" fill="#1258b9" opacity=".28" rx="3"/><text x="226.2" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">2p</text><rect x="260.9" y="217.7" width="31.2" height="56.3" fill="#1258b9" opacity=".28" rx="3"/><text x="276.5" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">3p</text><rect x="311.2" y="183.6" width="31.2" height="90.4" fill="#1258b9" opacity=".28" rx="3"/><text x="326.8" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">4p</text><rect x="361.6" y="111.6" width="31.2" height="162.4" fill="#1258b9" opacity=".28" rx="3"/><text x="377.2" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">5p</text><rect x="411.9" y="61.8" width="31.2" height="212.2" fill="#1258b9" opacity=".28" rx="3"/><text x="427.5" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">6p</text><rect x="462.2" y="50.0" width="31.2" height="224.0" fill="#1258b9" opacity=".28" rx="3"/><text x="477.8" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">7p</text><rect x="512.6" y="93.2" width="31.2" height="180.8" fill="#1258b9" opacity=".28" rx="3"/><text x="528.2" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">8p</text><rect x="562.9" y="174.4" width="31.2" height="99.6" fill="#1258b9" opacity=".28" rx="3"/><text x="578.5" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">9p</text><rect x="613.2" y="233.4" width="31.2" height="40.6" fill="#1258b9" opacity=".28" rx="3"/><text x="628.8" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">10p</text><polyline points="75.2,159.4 125.5,183.9 175.8,167.6 226.2,85.7 276.5,61.1 326.8,118.4 377.2,175.8 427.5,200.3 477.8,208.5 528.2,192.1 578.5,134.8 628.8,44.8" fill="none" stroke="#b3261e" stroke-width="3" stroke-linejoin="round"/><circle cx="226.2" cy="85.7" r="5" fill="#b3261e"/><circle cx="276.5" cy="61.1" r="5" fill="#b3261e"/><circle cx="326.8" cy="118.4" r="5" fill="#b3261e"/><circle cx="628.8" cy="44.8" r="5" fill="#b3261e"/></svg>
+      <div class="lg"><span><i style="background:#9fbbe6"></i>Net sales per hour</span><span><i style="background:#b3261e"></i>Labor % (dot = over band)</span></div></div>
+    <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+      <div class="tiles" style="grid-template-columns:1fr 1fr">
+        <div class="tile"><div class="l">Labor %, owner</div><div class="v">27.9%</div><div class="s warn">GM lens 23.4%</div></div>
+        <div class="tile"><div class="l">Sales / labor hr</div><div class="v">$51</div><div class="s ok">▲ $3 vs last Tue</div></div></div>
+      <div class="pnl"><div class="pt">Scheduled vs actual <small>hours</small></div>
+        <div class="kv" style="border-top:0"><span>Kitchen</span><b>58 → 61.5</b></div>
+        <div class="kv"><span>Front of house</span><b>66 → 64.0</b></div>
+        <div class="kv"><span>Managers (salaried)</span><b>allocated</b></div></div>
+      <div class="mc warn"><div class="tt">Overtime watch</div><div class="sb2">2 people on pace to pass 40 h by Saturday. Fix it in the schedule.</div></div>
+    </div>
+  </div>
+</div></div></div><div class="cap"><b>Desktop: labor</b>Hour by hour, with both lenses one tap apart</div></div>
+    <div class="side2">
+      <div class="card"><h3>Two lenses</h3><p><b>GM:</b> hourly wages only. <b>Owner:</b> adds managers and payroll taxes. Same hours, both views, as Rudd asked.</p></div>
+      <div class="card"><h3>Slow hours show up</h3><p>A red dot means labor is over the band for that hour. Three days in a row turns it into a task.</p></div>
+      <div class="card"><h3>From the schedule</h3><p><b>Scheduled</b> comes from Scheduling. <b>Actual</b> comes from Toast time punches.</p></div>
+    </div></div>
+</section>
+
+<section class="slide" data-title="Sales">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">07</span>Sales · daypart, channel, item mix</div>
+  <h2>Sales against Toast's forecast and last year.</h2>
+  <div class="frames"><div class="phw"><div class="dt" style="width:1240px;height:640px"><div class="tb4"><i></i><i></i><i></i><span class="url">jmax.app/owner</span><span class="smp">Sample data</span></div><div class="scr jmx" data-store="owner"><div class="strip"></div><div class="hd"><div class="t"><div class="eb">SALES · ALL STORES · YESTERDAY (MON NOV 30)</div><h4>Sales vs forecast and last year</h4></div><div class="rt"><span class="chp ok">$38,940 · 102% of fcst</span><span class="chp info">+6.8% vs LY</span></div></div><div class="bd" style="padding:10px 14px">
+  <div class="g" style="grid-template-columns:1fr 500px">
+    <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+      <div class="pnl"><div class="pt">By daypart and store <small>bar = actual · line = Toast forecast · dot = last year</small></div><svg width="640" height="228" viewBox="0 0 640 228"><line x1="44" x2="636" y1="202.0" y2="202.0" stroke="#dce5f1"/><text x="38.0" y="207.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$0k</text><line x1="44" x2="636" y1="163.2" y2="163.2" stroke="#dce5f1"/><text x="38.0" y="168.2" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$1k</text><line x1="44" x2="636" y1="124.4" y2="124.4" stroke="#dce5f1"/><text x="38.0" y="129.4" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$2k</text><line x1="44" x2="636" y1="85.6" y2="85.6" stroke="#dce5f1"/><text x="38.0" y="90.6" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$3k</text><line x1="44" x2="636" y1="46.8" y2="46.8" stroke="#dce5f1"/><text x="38.0" y="51.8" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$4k</text><line x1="44" x2="636" y1="8.0" y2="8.0" stroke="#dce5f1"/><text x="38.0" y="13.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="end">$5k</text><rect x="61.8" y="81.7" width="35.2" height="120.3" fill="#1258b9" rx="2"/><line x1="58.8" x2="100.0" y1="74.0" y2="74.0" stroke="#071e46" stroke-width="2.5"/><circle cx="79.4" cy="89.5" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><rect x="101.0" y="128.3" width="35.2" height="73.7" fill="#985027" rx="2"/><line x1="98.0" x2="139.2" y1="120.5" y2="120.5" stroke="#071e46" stroke-width="2.5"/><circle cx="118.6" cy="136.0" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><rect x="140.2" y="161.3" width="35.2" height="40.7" fill="#356344" rx="2"/><line x1="137.2" x2="178.5" y1="159.3" y2="159.3" stroke="#071e46" stroke-width="2.5"/><circle cx="157.9" cy="171.0" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><text x="118.0" y="222.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Lunch</text><rect x="209.8" y="157.4" width="35.2" height="44.6" fill="#1258b9" rx="2"/><line x1="206.8" x2="248.0" y1="155.4" y2="155.4" stroke="#071e46" stroke-width="2.5"/><circle cx="227.4" cy="159.3" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><rect x="249.0" y="170.2" width="35.2" height="31.8" fill="#985027" rx="2"/><line x1="246.0" x2="287.2" y1="167.1" y2="167.1" stroke="#071e46" stroke-width="2.5"/><circle cx="266.6" cy="172.5" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><rect x="288.2" y="177.2" width="35.2" height="24.8" fill="#356344" rx="2"/><line x1="285.2" x2="326.5" y1="178.7" y2="178.7" stroke="#071e46" stroke-width="2.5"/><circle cx="305.9" cy="181.8" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><text x="266.0" y="222.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Afternoon</text><rect x="357.8" y="19.6" width="35.2" height="182.4" fill="#1258b9" rx="2"/><line x1="354.8" x2="396.0" y1="27.4" y2="27.4" stroke="#071e46" stroke-width="2.5"/><circle cx="375.4" cy="35.2" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><rect x="397.0" y="101.1" width="35.2" height="100.9" fill="#985027" rx="2"/><line x1="394.0" x2="435.2" y1="105.0" y2="105.0" stroke="#071e46" stroke-width="2.5"/><circle cx="414.6" cy="110.8" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><rect x="436.2" y="128.3" width="35.2" height="73.7" fill="#356344" rx="2"/><line x1="433.2" x2="474.5" y1="130.2" y2="130.2" stroke="#071e46" stroke-width="2.5"/><circle cx="453.9" cy="143.8" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><text x="414.0" y="222.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Dinner</text><rect x="505.8" y="177.9" width="35.2" height="24.1" fill="#1258b9" rx="2"/><line x1="502.8" x2="544.0" y1="174.8" y2="174.8" stroke="#071e46" stroke-width="2.5"/><circle cx="523.4" cy="178.7" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><rect x="545.0" y="183.4" width="35.2" height="18.6" fill="#985027" rx="2"/><line x1="542.0" x2="583.2" y1="181.8" y2="181.8" stroke="#071e46" stroke-width="2.5"/><circle cx="562.6" cy="185.7" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><rect x="584.2" y="178.3" width="35.2" height="23.7" fill="#356344" rx="2"/><line x1="581.2" x2="622.5" y1="178.7" y2="178.7" stroke="#071e46" stroke-width="2.5"/><circle cx="601.9" cy="183.4" r="3.5" fill="#fff" stroke="#071e46" stroke-width="1.5"/><text x="562.0" y="222.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Late</text></svg>
+        <div class="lg"><span><i style="background:#1258b9"></i>Bert's</span><span><i style="background:#985027"></i>Rudd's</span><span><i style="background:#356344"></i>Papa Leone's</span></div></div>
+      <div class="pnl"><div class="pt">Channel mix <small>% of net sales</small></div><svg width="470" height="104" viewBox="0 0 470 104"><text x="0.0" y="17.0" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Bert's</text><rect x="120.0" y="0" width="203.0" height="22" fill="#1258b9"/><text x="221.5" y="16.0" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">58%</text><rect x="323.0" y="0" width="84.0" height="22" fill="#5b8fd6"/><text x="365.0" y="16.0" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">24%</text><rect x="407.0" y="0" width="28.0" height="22" fill="#23794a"/><rect x="435.0" y="0" width="14.0" height="22" fill="#8a5a12"/><rect x="449.0" y="0" width="21.0" height="22" fill="#834565"/><text x="0.0" y="51.0" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Rudd's</text><rect x="120.0" y="34" width="143.5" height="22" fill="#1258b9"/><text x="191.8" y="50.0" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">41%</text><rect x="263.5" y="34" width="105.0" height="22" fill="#5b8fd6"/><text x="316.0" y="50.0" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">30%</text><rect x="368.5" y="34" width="59.5" height="22" fill="#23794a"/><text x="398.2" y="50.0" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">17%</text><rect x="428.0" y="34" width="31.5" height="22" fill="#8a5a12"/><rect x="459.5" y="34" width="10.5" height="22" fill="#834565"/><text x="0.0" y="85.0" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Papa L.</text><rect x="120.0" y="68" width="77.0" height="22" fill="#1258b9"/><text x="158.5" y="84.0" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">22%</text><rect x="197.0" y="68" width="108.5" height="22" fill="#5b8fd6"/><text x="251.2" y="84.0" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">31%</text><rect x="305.5" y="68" width="70.0" height="22" fill="#23794a"/><text x="340.5" y="84.0" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">20%</text><rect x="375.5" y="68" width="87.5" height="22" fill="#8a5a12"/><text x="419.2" y="84.0" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">25%</text><rect x="463.0" y="68" width="7.0" height="22" fill="#834565"/></svg>
+        <div class="lg"><span><i style="background:#1258b9"></i>Dine-in</span><span><i style="background:#5b8fd6"></i>Takeout</span><span><i style="background:#23794a"></i>Online</span><span><i style="background:#8a5a12"></i>3rd-party</span><span><i style="background:#834565"></i>Catering</span></div></div>
+    </div>
+    <div class="pnl"><div class="pt">Menu engineering <small>last 4 weeks</small></div><svg width="470" height="300" viewBox="0 0 470 300"><rect x="30" y="22" width="432" height="248" fill="#f4f8ff" stroke="#dce5f1"/><line x1="246.0" x2="246.0" y1="22" y2="270" stroke="#c3cfdf" stroke-dasharray="5 4"/><line x1="30" x2="462" y1="146.0" y2="146.0" stroke="#c3cfdf" stroke-dasharray="5 4"/><text x="38.0" y="42.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#8a5a12" text-anchor="start">Puzzles</text><text x="454.0" y="42.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#23794a" text-anchor="end">Stars</text><text x="38.0" y="262.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#b3261e" text-anchor="start">Dogs</text><text x="454.0" y="262.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#1258b9" text-anchor="end">Plowhorses</text><text x="246.0" y="294.0" font-family="Inter,sans-serif" font-size="15" font-weight="500" fill="#5a6b83" text-anchor="middle">Popularity (units sold) →</text><text x="12" y="146.0" font-family="Inter" font-size="15" fill="#5a6b83" text-anchor="middle" transform="rotate(-90 12 146.0)">Margin $ / item →</text><circle cx="384.2" cy="76.6" r="7" fill="#1258b9" opacity=".85"/><text x="394.2" y="81.6" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Ribeye</text><circle cx="332.4" cy="116.2" r="7" fill="#985027" opacity=".85"/><text x="342.4" y="121.2" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Lg pizza</text><circle cx="410.2" cy="185.7" r="7" fill="#985027" opacity=".85"/><text x="420.2" y="190.7" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Wings 10</text><circle cx="297.8" cy="215.4" r="7" fill="#1258b9" opacity=".85"/><text x="307.8" y="220.4" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Fries</text><circle cx="159.6" cy="91.4" r="7" fill="#356344" opacity=".85"/><text x="169.6" y="96.4" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Calzone</text><circle cx="125.0" cy="195.6" r="7" fill="#1258b9" opacity=".85"/><text x="135.0" y="200.6" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Med pizza</text><circle cx="202.8" cy="61.7" r="7" fill="#1258b9" opacity=".85"/><text x="212.8" y="66.7" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Steak tips</text><circle cx="94.8" cy="133.6" r="7" fill="#356344" opacity=".85"/><text x="104.8" y="138.6" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Stromboli</text></svg>
+      <div class="mute">Stars: keep and feature. Plowhorses: check the portion or price. Puzzles: move them up the menu. Dogs: cut them.</div></div>
+  </div>
+</div></div></div><div class="cap"><b>Desktop: sales</b>Daypart, channel and store, then the item mix</div></div>
+    <div class="side2">
+      <div class="card"><h3>Toast sets the bar</h3><p>Each day is judged against <b>Toast's own sales projection</b>, the one the prep forecast already scales to.</p></div>
+      <div class="card"><h3>Mix, not just totals</h3><p>Popularity from Toast items, margin from recipe cost. Each dot is a menu decision.</p></div>
+    </div></div>
+</section>
+
+<section class="slide" data-title="FOH: server leaderboard">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">08</span>Front of house · server stats from Toast</div>
+  <h2>Who is selling, turning and upselling.</h2>
+  <div class="frames"><div class="phw"><div class="tf" style="width:1080px;height:640px"><div class="scr jmx" data-store="owner"><div class="sbar"><span>9:12 PM</span><span class="smp">Sample data</span><span>Wi-Fi ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">FRONT OF HOUSE · BERT'S · DINNER · LAST 7 DAYS</div><h4>Server leaderboard</h4></div><div class="rt"><span class="seg"><span class="on">Sales/hr</span><span>Check avg</span><span>Attach</span></span></div></div><div class="bd" style="padding:10px 14px">
+  <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+    <div class="tile"><div class="l">Covers</div><div class="v">515</div><div class="s ok">▲ 4% vs last wk</div></div>
+    <div class="tile"><div class="l">Check average</div><div class="v">$27.60</div><div class="s ok">▲ $0.80</div></div>
+    <div class="tile"><div class="l">Voids + comps</div><div class="v">1.3%</div><div class="s warn">1 server above 2%</div></div>
+    <div class="tile"><div class="l">Add-on attach</div><div class="v">35%</div><div class="s">salad bar, sides, dessert</div></div>
+  </div>
+  <div class="tbx"><div class="tr2 h" style="grid-template-columns:1.3fr .9fr .9fr .8fr .7fr .8fr 1fr .9fr"><span>Server</span><span class="num">Sales/hr</span><span class="num">Check avg</span><span class="num">Covers</span><span class="num">Turns</span><span class="num">Tip %</span><span class="num">Voids/comps</span><span class="num">Attach</span></div>
+    <div class="tr2" style="grid-template-columns:1.3fr .9fr .9fr .8fr .7fr .8fr 1fr .9fr"><b>1. Server A</b><span class="num">$212</span><span class="num">$31.40</span><span class="num">96</span><span class="num">2.9</span><span class="num">21.4%</span><span class="num">0.6%</span><span class="num"><span class="chp ok">48%</span></span></div><div class="tr2" style="grid-template-columns:1.3fr .9fr .9fr .8fr .7fr .8fr 1fr .9fr"><b>2. Server B</b><span class="num">$198</span><span class="num">$29.10</span><span class="num">104</span><span class="num">3.2</span><span class="num">19.8%</span><span class="num">0.9%</span><span class="num">41%</span></div><div class="tr2 sel" style="grid-template-columns:1.3fr .9fr .9fr .8fr .7fr .8fr 1fr .9fr"><b>3. Server C</b><span class="num">$171</span><span class="num">$24.60</span><span class="num">88</span><span class="num">2.7</span><span class="num">18.2%</span><span class="num"><span class="chp bad">2.8%</span></span><span class="num"><span class="chp warn">22%</span></span></div><div class="tr2" style="grid-template-columns:1.3fr .9fr .9fr .8fr .7fr .8fr 1fr .9fr"><b>4. Server D</b><span class="num">$188</span><span class="num">$28.30</span><span class="num">91</span><span class="num">3.0</span><span class="num">20.6%</span><span class="num">1.1%</span><span class="num">37%</span></div><div class="tr2" style="grid-template-columns:1.3fr .9fr .9fr .8fr .7fr .8fr 1fr .9fr"><b>5. Server E</b><span class="num">$164</span><span class="num">$26.90</span><span class="num">72</span><span class="num">2.4</span><span class="num">19.1%</span><span class="num">0.7%</span><span class="num">33%</span></div><div class="tr2" style="grid-template-columns:1.3fr .9fr .9fr .8fr .7fr .8fr 1fr .9fr"><b>6. Server F</b><span class="num">$149</span><span class="num">$23.80</span><span class="num">64</span><span class="num">2.6</span><span class="num">17.5%</span><span class="num">1.4%</span><span class="num"><span class="chp warn">26%</span></span></div></div>
+  <div class="mute">Tap a server for the coaching view. Ranks use the same shifts and dayparts, so a slow Monday lunch isn't compared with Friday dinner.</div>
+</div></div></div><div class="cap"><b>Tablet: FOH leaderboard</b>Every stat from Toast checks and time punches</div></div>
+    <div class="side2">
+      <div class="card"><h3>What each stat is</h3><p><b>Sales/hr:</b> net sales ÷ hours clocked. <b>Turns:</b> parties per table per shift. <b>Attach:</b> share of checks with a paid add-on.</p></div>
+      <div class="card"><h3>Discounts in the open</h3><p>Voids and comps by server and by manager who approved them, the leak Toast's review flagged at Bert's.</p></div>
+      <div class="card"><h3>GM and owner only</h3><p>Staff never see a ranked list of coworkers.</p></div>
+    </div></div>
+</section>
+
+<section class="slide" data-title="FOH: coaching view">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">09</span>Front of house · coaching</div>
+  <h2>From a ranking to a coaching note.</h2>
+  <div class="frames"><div class="phw"><div class="tf" style="width:1040px;height:640px"><div class="scr jmx" data-store="owner"><div class="sbar"><span>9:12 PM</span><span class="smp">Sample data</span><span>Wi-Fi ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">COACHING · BERT'S · LAST 4 WEEKS</div><h4>Server C</h4></div><div class="rt"><span class="chp warn">2 things to work on</span></div><div class="av">SC</div></div><div class="bd" style="padding:10px 14px">
+  <div class="g" style="grid-template-columns:1fr 1fr">
+    <div class="pnl"><div class="pt">Against the store median <small>bar = Server C · line = median</small></div>
+      <div class="kv" style="border-top:0"><span>Sales / hour <b>$171</b></span><svg width="170" height="18" viewBox="0 0 170 18"><rect x="0" y="5" width="170" height="8" rx="4" fill="#eef3fa"/><rect x="0" y="5" width="111.8" height="8" rx="4" fill="#1258b9"/><line x1="121.6" x2="121.6" y1="1" y2="17" stroke="#071e46" stroke-width="2.5"/></svg></div>
+      <div class="kv"><span>Check average <b>$24.60</b></span><svg width="170" height="18" viewBox="0 0 170 18"><rect x="0" y="5" width="170" height="8" rx="4" fill="#eef3fa"/><rect x="0" y="5" width="104.5" height="8" rx="4" fill="#1258b9"/><line x1="117.3" x2="117.3" y1="1" y2="17" stroke="#071e46" stroke-width="2.5"/></svg></div>
+      <div class="kv"><span>Table turns <b>2.7</b></span><svg width="170" height="18" viewBox="0 0 170 18"><rect x="0" y="5" width="170" height="8" rx="4" fill="#eef3fa"/><rect x="0" y="5" width="114.8" height="8" rx="4" fill="#1258b9"/><line x1="123.2" x2="123.2" y1="1" y2="17" stroke="#071e46" stroke-width="2.5"/></svg></div>
+      <div class="kv"><span>Voids + comps <b>2.8%</b></span><svg width="170" height="18" viewBox="0 0 170 18"><rect x="0" y="5" width="170" height="8" rx="4" fill="#eef3fa"/><rect x="0" y="5" width="119.0" height="8" rx="4" fill="#b3261e"/><line x1="42.5" x2="42.5" y1="1" y2="17" stroke="#071e46" stroke-width="2.5"/></svg></div>
+      <div class="kv"><span>Tip % <b>18.2%</b></span><svg width="170" height="18" viewBox="0 0 170 18"><rect x="0" y="5" width="170" height="8" rx="4" fill="#eef3fa"/><rect x="0" y="5" width="123.8" height="8" rx="4" fill="#1258b9"/><line x1="135.3" x2="135.3" y1="1" y2="17" stroke="#071e46" stroke-width="2.5"/></svg></div></div>
+    <div class="pnl"><div class="pt">Add-on attach rate <small>% of checks</small></div><svg width="400" height="124" viewBox="0 0 400 124"><text x="0.0" y="19.0" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Salad bar add</text><rect x="130" y="4" width="103.3" height="18" rx="4" fill="#1258b9"/><text x="239.3" y="19.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="start">31%</text><text x="0.0" y="49.0" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Side upgrade</text><rect x="130" y="34" width="60.0" height="18" rx="4" fill="#1258b9"/><text x="196.0" y="49.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="start">18%</text><text x="0.0" y="79.0" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Dessert</text><rect x="130" y="64" width="20.0" height="18" rx="4" fill="#b3261e"/><text x="156.0" y="79.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="start">6%</text><text x="0.0" y="109.0" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Drink refill $</text><rect x="130" y="94" width="73.3" height="18" rx="4" fill="#1258b9"/><text x="209.3" y="109.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="start">22%</text></svg>
+      <div class="pt" style="margin-top:4px">Check average, 6 weeks <small>rising</small></div><svg width="400" height="56" viewBox="0 0 400 56"><polyline points="4.0,52.0 82.4,37.9 160.8,46.4 239.2,23.8 317.6,15.3 396.0,4.0" fill="none" stroke="#1258b9" stroke-width="2.5"/></svg></div>
+  </div>
+  <div class="g" style="grid-template-columns:1fr 1fr">
+    <div class="pnl"><div class="pt">Voids and comps <small>reasons from Toast</small></div>
+      <div class="kv" style="border-top:0"><span>Wrong order entered</span><b>7</b></div><div class="kv"><span>Guest complaint, comped</span><b>3</b></div><div class="kv"><span>No reason given</span><b style="color:var(--jm-bad)">4</b></div></div>
+    <div class="ans"><div class="eb">Suggested by JMAX</div><div class="tt">Coach the dessert offer and order entry.</div><div class="mute">Dessert attach is a third of the median. Most voids come from re-rings at the end of the shift.</div><div class="btns" style="margin-top:4px"><div class="mb sm">Add to 1:1 notes</div><div class="mb sm sec">Dismiss</div></div></div>
+  </div>
+</div></div></div><div class="cap"><b>Tablet: coaching view</b>One server against the store, with a next step</div></div><div class="phw"><div class="ph sm"><div class="scr jmx" data-store="owner"><div class="sbar"><span>8:30</span><span class="smp">Sample data</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">BERT'S · TONIGHT</div><h4>Floor recap</h4></div></div><div class="bd">
+  <div class="mc rule"><div class="eb">Dinner, so far</div><div class="ln"><span>Covers</span><span class="q">212</span></div><div class="ln"><span>Check avg</span><span class="q">$27.40</span></div><div class="ln"><span>Table turns</span><span class="q">2.9</span></div></div>
+  <div class="mc ok"><div class="tt">Top attach: Server A</div><div class="sb2">48% of checks with an add-on</div></div>
+  <div class="mc warn"><div class="tt">Comp without reason</div><div class="sb2">Table 14, 8:12 PM. Ask before close.</div></div>
+</div><div class="ask"><div class="in">Ask JMAX…</div><div class="mic"></div></div></div></div><div class="cap"><b>Phone: the GM&#39;s live recap</b>During service, not next week</div></div></div>
+</section>
+
+<section class="slide" data-title="Asking the owner agent">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">10</span>Ask the owner agent · chat or voice</div>
+  <h2>Ask why. Get the answer as a card.</h2>
+  <div class="frames"><div class="phw"><div class="ph sm"><div class="scr jmx" data-store="owner"><div class="sbar"><span>7:15</span><span class="smp">Sample data</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">ASK JMAX</div><h4>Owner</h4></div><div class="av">JA</div></div><div class="bd" style="gap:8px">
+  <div class="bu"><div class="vl"><span class="wave"><i style="height:6px"></i><i style="height:12px"></i><i style="height:16px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:7px"></i><i style="height:15px"></i><i style="height:10px"></i><i style="height:5px"></i></span> 0:04</div>Why was Bert's food cost up yesterday?</div>
+  <div class="ans"><div class="tt">Up 2.3 pts vs recipe · ≈ $230</div>
+    <div class="ln"><span>Ribeye, 2 lb over</span><span class="q">$96</span></div>
+    <div class="ln"><span>Comps, 6 entrées</span><span class="q">$74</span></div>
+    <div class="ln"><span>Salad bar, no charge</span><span class="q">$41</span></div>
+    <div class="srcs"><span class="chp">Toast items · Nov 30</span><span class="chp">Count · Nov 29</span><span class="chp">Recipe v3</span></div></div>
+  <div class="btns"><div class="mb sm">Task for GM</div><div class="mb sm sec">Open</div></div>
+</div><div class="ask"><div class="in">Ask JMAX…</div><div class="mic"></div></div></div></div><div class="cap"><b>Voice question, card answer</b>Every line cites where it came from</div></div><div class="phw"><div class="ph sm"><div class="scr jmx" data-store="rudds"><div class="sbar"><span>9:02</span><span class="smp">Sample data</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">ASK JMAX</div><h4>Owner</h4></div><div class="av">RM</div></div><div class="bd" style="gap:8px">
+  <div class="bu">Rudd's labor this week vs last, owner lens.</div>
+  <div class="ans"><div class="tt">Down 1.7 pts, all-in</div><svg width="250" height="68" viewBox="0 0 250 68"><text x="0.0" y="21.0" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">Last wk</text><rect x="70" y="4" width="93.2" height="20" rx="4" fill="#9fbbe6"/><text x="169.2" y="21.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="start">27%</text><text x="0.0" y="53.0" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#142943" text-anchor="start">This wk</text><rect x="70" y="36" width="87.3" height="20" rx="4" fill="#985027"/><text x="163.3" y="53.0" font-family="Inter,sans-serif" font-size="15" font-weight="700" fill="#071e46" text-anchor="start">25%</text></svg>
+    <div class="mute">Afternoon cut by 6 h; sales held. Managers and taxes included.</div>
+    <div class="srcs"><span class="chp">Punches</span><span class="chp">Schedule</span><span class="chp">Accounting</span></div></div>
+  <div class="bu">Send me this every Monday.</div>
+  <div class="rcpt">✓ Added to your Monday digest</div>
+</div><div class="ask"><div class="in">Ask JMAX…</div><div class="mic"></div></div></div></div><div class="cap"><b>Typed follow-up</b>Turns an answer into a standing report</div></div>
+    <div class="side2">
+      <div class="card"><h3>Tools do the math</h3><p>Numbers come from reporting tools. The model only explains numbers already checked: <b>Jay's pipeline rule.</b></p></div>
+      <div class="card"><h3>Sources on every answer</h3><p>Each card links to the Toast day, the count and the recipe version it used.</p></div>
+      <div class="card"><h3>When it can't answer</h3><p>The question goes to the <b>owner question screen</b>. Answers are kept as notes signed by whoever wrote them; they never approve recipes or change stock.</p><div class="src">brain · jay-local-owner-screen-boundaries-2026-11-27</div></div>
+    </div></div>
+</section>
+
+<section class="slide" data-title="Alerts and digests">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">11</span>Alerts and digests</div>
+  <h2>Pushed when it matters, quiet when it doesn't.</h2>
+  <div class="frames" style="gap:40px;align-items:center">
+    <div class="tl" style="flex:1">
+      <div class="ti"><div class="tm">6:30 AM<small>DAILY</small></div><div><h3>Daily flash: yesterday, closed</h3><p>Sales vs forecast and last year, prime cost, food and labor, the top three exceptions in dollars.</p><div class="chips"><span class="pill bl">Push</span><span class="pill bl">Email</span></div></div></div>
+      <div class="ti" style="border-left-color:var(--red)"><div class="tm">11 AM–10 PM<small>LIVE</small></div><div><h3>Alerts: only when a line is crossed</h3><p>Labor over band for 30 minutes, sales 15% under forecast, a void or comp spike, a comp with no reason.</p><div class="chips"><span class="pill bl">Push</span><span class="pill tb">Thresholds set by owners</span></div></div></div>
+      <div class="ti" style="border-left-color:var(--green)"><div class="tm">10:30 PM<small>NIGHTLY</small></div><div><h3>End-of-day pulse</h3><p>How the day landed, marked live until Toast closes the day and the overnight sync confirms it.</p><div class="chips"><span class="pill bl">In app</span></div></div></div>
+      <div class="ti" style="border-left-color:var(--purple)"><div class="tm">Mon 10 AM<small>WEEKLY</small></div><div><h3>Weekly prime cost packet</h3><p>Per store, on each store's week (Wed–Tue; Thu–Wed for Papa Leone's). Only the exceptions to approve.</p><div class="chips"><span class="pill bl">Email</span><span class="pill bl">In app</span><span class="pill pr">Review day to confirm</span></div></div></div>
+    </div>
+    <div class="phw"><div class="ph sm"><div class="scr lock"><div class="sbar"><span>6:31</span><span class="smp">Sample data</span><span>5G ▮</span></div>
+  <div class="clk">6:31</div><div class="dte">Wednesday, December 2</div>
+  <div class="nt"><div class="nh"><span>JMAX · Daily flash</span><span>now</span></div><div class="nb">Tuesday closed at 101% of forecast. <span>Prime cost 59.1%. 2 exceptions.</span></div></div>
+  <div class="nt"><div class="nh"><span>JMAX · Alert</span><span>yesterday</span></div><div class="nb">Bert's labor over band, 2–4 PM. <span>3rd day running.</span></div></div>
+  <div class="nt"><div class="nh"><span>JMAX · Alert</span><span>yesterday</span></div><div class="nb">Rudd's dinner 16% under forecast. <span>At 6 PM.</span></div></div>
+  <div class="nt"><div class="nh"><span>JMAX · Weekly</span><span>Mon</span></div><div class="nb">Prime cost packet ready. <span>3 exceptions to approve.</span></div></div>
+</div></div><div class="cap"><b>Phone: what lands</b>Only breaks of your thresholds</div></div>
+  </div>
+</section>
+
+<section class="slide" data-title="Owner abilities and controls">
+  <span class="tag">Proposed</span>
+  <div class="kicker"><span class="num">12</span>Owner abilities and controls</div>
+  <h2>What only owners can do.</h2>
+  <div class="frames" style="align-items:center">
+    <div class="mx" style="flex:1">
+      <div class="h l">Ability</div><div class="h">Owner</div><div class="h">Ops lead</div><div class="h">GM</div><div class="h">KM · FOH</div>
+      <div><span><b>Set targets and alert thresholds</b><small>Prime cost band, labor band, food gap</small></span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="v">view</span></div><div class="c"><span class="n">—</span></div>
+      <div><span><b>Set or change pars</b><small>Decided: owner or admin only</small></span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="v">view</span></div><div class="c"><span class="v">view</span></div>
+      <div><span><b>Change the order schedule</b><small>Decided: owner or Ops lead</small></span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="v">view</span></div><div class="c"><span class="v">view</span></div>
+      <div><span><b>Approve menu price changes</b><small>Proposed</small></span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="n">—</span></div><div class="c"><span class="v">view</span></div><div class="c"><span class="n">—</span></div>
+      <div><span><b>Approve exceptions</b><small>GM for a store; owners for the group</small></span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="v">view</span></div><div class="c"><span class="v">store</span></div><div class="c"><span class="n">—</span></div>
+      <div><span><b>See all-in labor</b><small>Salaried and taxes; GMs see gross labor</small></span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="v">view</span></div><div class="c"><span class="v">view</span></div><div class="c"><span class="n">—</span></div>
+      <div><span><b>See server stats</b><small>Staff never see a ranking</small></span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="v">store</span></div><div class="c"><span class="v">store</span></div>
+      <div><span><b>Turn self-acceptance on or off</b><small>Decided: per store, owner or Ops lead</small></span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="n">—</span></div><div class="c"><span class="n">—</span></div>
+      <div><span><b>Read the full audit trail</b><small>Every target, par, price and approval</small></span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="y">✓</span></div><div class="c"><span class="v">store</span></div><div class="c"><span class="n">—</span></div>
+    </div>
+    <div class="phw"><div class="ph sm"><div class="scr jmx" data-store="owner"><div class="sbar"><span>10:04</span><span class="smp">Sample data</span><span>5G ▮</span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">APPROVALS · OWNER</div><h4>Needs your OK</h4></div><div class="av">JA</div></div><div class="bd" style="gap:8px">
+  <div class="mc rule"><div class="eb">Menu price change · Rudd's</div><div class="tt">Wings 10 pc: $14.99 → $15.99</div><div class="sb2">Plate cost up 9% in 4 weeks. Margin back to target.</div>
+    <div class="btns" style="margin-top:8px"><div class="mb sm ok">Approve</div><div class="mb sm sec">Decline</div></div></div>
+  <div class="mc"><div class="eb">Audit trail</div>
+    <div class="ln"><span>Labor band 20–28% set</span><span class="mu">Jay · Nov 24</span></div>
+    <div class="ln"><span>Bulk par: sauce 6 → 8</span><span class="mu">Rudd · Nov 26</span></div>
+    <div class="ln"><span>Self-accept off, Bert's</span><span class="mu">Jay · Nov 28</span></div></div>
+</div></div></div><div class="cap"><b>Phone: approve and trace</b>Every change shows who and when</div></div>
+  </div>
+</section>
+
+<section class="slide" data-title="Drill-down path">
+  <span class="mkr">Mockup · sample data</span>
+  <div class="kicker"><span class="num">13</span>Drill-down path</div>
+  <h2>From one number to the check behind it.</h2>
+  <div class="dp">
+    <div class="dps"><div class="lv"><b>1</b> · KPI</div><div class="dpc"><div class="scr jmx" data-store="owner"><div class="sbar"><span>KPI</span><span class="smp">Sample data</span><span></span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">ALL STORES</div><h4>Prime cost</h4></div></div><div class="bd"><div class="mc"><div class="ln"><span><span class="mark mk-b"></span>&nbsp; Bert's</span><span class="chp ok">57.8%</span></div><div class="ln"><span><span class="mark mk-r"></span>&nbsp; Rudd's</span><span class="chp bad">62.4%</span></div><div class="ln"><span><span class="mark mk-p"></span>&nbsp; Papa L.</span><span class="chp gray">No data</span></div></div><div class="mc warn"><div class="tt">Rudd's: red, 2nd week</div><div class="sb2">Tap to open</div></div></div></div></div><p class="dn">Prime cost by store. <b>Rudd&#39;s is red.</b></p></div><div class="ar">→</div>
+    <div class="dps"><div class="lv"><b>2</b> · STORE</div><div class="dpc"><div class="scr jmx" data-store="rudds"><div class="sbar"><span>KPI</span><span class="smp">Sample data</span><span></span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S</div><h4>Food cost</h4></div></div><div class="bd"><div class="mc"><div class="ln"><span>Recipe</span><span class="q">29.6%</span></div><div class="ln"><span>Actual</span><span class="q">32.1%</span></div><div class="ln"><span>Waste</span><span class="q">+0.6</span></div><div class="ln"><span>Comps</span><span class="q">+0.5</span></div><div class="ln"><span>Unexplained</span><span class="chp bad">+1.4</span></div></div></div></div></div><p class="dn">The gap split into waste, comps and <b>unexplained</b>.</p></div><div class="ar">→</div>
+    <div class="dps"><div class="lv"><b>3</b> · ITEM</div><div class="dpc"><div class="scr jmx" data-store="rudds"><div class="sbar"><span>KPI</span><span class="smp">Sample data</span><span></span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">RUDD'S · ITEM</div><h4>Mozzarella</h4></div></div><div class="bd"><div class="mc"><div class="ln"><span>Recipe</span><span class="q">180 lb</span></div><div class="ln"><span>Used</span><span class="q">214 lb</span></div><div class="ln"><span>Per large pie</span><span class="chp warn">18.2 oz</span></div></div><div class="mc"><div class="sb2">Top source: extra-cheese modifier, 41 with no charge</div></div></div></div></div><p class="dn">The item, its recipe portion and <b>what was really used</b>.</p></div><div class="ar">→</div>
+    <div class="dps"><div class="lv"><b>4</b> · TRANSACTION</div><div class="dpc"><div class="scr jmx" data-store="rudds"><div class="sbar"><span>KPI</span><span class="smp">Sample data</span><span></span></div><div class="strip"></div><div class="hd"><div class="t"><div class="eb">CHECK #4127 · MON 8:14 PM</div><h4>Table 9 · Server D</h4></div></div><div class="bd"><div class="mc"><div class="ln"><span>Large pizza</span><span class="q">$17.99</span></div><div class="ln"><span>+ Extra cheese</span><span class="chp bad">$0.00</span></div><div class="ln"><span>Wings 10 pc</span><span class="q">$14.99</span></div><div class="ln"><span>Comp: 1 drink</span><span class="mu">mgr OK</span></div></div></div></div></div><p class="dn">The Toast check: time, table, server, <b>modifier at $0</b>.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-title="Engineering: Toast to Supabase">
+  <span class="tag">Proposed</span>
+  <div class="kicker"><span class="num">14</span>Engineering · Toast to Supabase</div>
+  <h2>Toast lands nightly today. "Live" is next.</h2>
+  <div>
+  <div class="pipe">
+    <div class="box5 brown"><h3>Toast API</h3><p>Orders (checks, items, modifiers, voids, server, dining option), menus, jobs and employees, time entries.</p><span class="pill ex">read-only</span></div><div class="ar5">→</div>
+    <div class="box5"><h3>Sync function</h3><p><span class="mono">toast-standard-sync</span>, one credential set for Bert's + Rudd's, one for Papa Leone's.</p><span class="pill ex">in production</span></div><div class="ar5">→</div>
+    <div class="box5"><h3>Raw payloads</h3><p><span class="mono">integrations.toast_report_payloads</span>: every day's raw Toast data, kept as the record.</p><span class="pill ex">in production</span></div><div class="ar5">→</div>
+    <div class="box5"><h3>Daily tables</h3><p><span class="mono">toast_daily_sales</span>, <span class="mono">toast_item_sales</span>, <span class="mono">toast_modifier_sales</span>, refunds. Checked against Toast's own reports.</p><span class="pill ex">in production</span></div><div class="ar5">→</div>
+    <div class="box5 dash"><h3>Analytics + screens</h3><p>Prime cost, food gap, labor by hour, server stats, then the owner screens.</p><span class="pill tb">to build</span></div>
+  </div>
+  <div class="cad">
+    <div class="card"><h3>Refresh cadence</h3><div class="r3">
+      <b>Sales, each store</b><span>Nightly, about 5:20–5:45 AM ET, for the day before</span>
+      <b>Rebuild</b><span>Last 3 days every morning; last 14 days every Monday, 6:30 AM ET</span>
+      <b>Menus and roster</b><span>Nightly, 5:25 and 5:30 AM ET</span>
+      <b>Time punches</b><span>Built and tested on staging; <b>not in production yet</b></span>
+      <b>Intraday ("live")</b><span><b>To build:</b> pull today every 15 minutes</span></div></div>
+    <div class="card bt-purple"><h3>What "real time" means here</h3><p><b>Live</b> = today's open checks and punches, about 15 minutes old, marked <b>Live</b>. <b>Final</b> = the overnight sync after Toast closes the day; that is the record. Every number shows its <b>as-of time</b>, and days that don't add up are marked <b>needs review</b>.</p></div>
+  </div></div>
+</section>
+
+<section class="slide" data-title="Engineering: costing math">
+  <span class="tag">Proposed</span>
+  <div class="kicker"><span class="num">15</span>Engineering · costing math</div>
+  <h2>The math, written once, used everywhere.</h2>
+  <div>
+  <div class="math">
+    <div><div class="lbl">Prime cost and actual food cost</div><div class="code2"><span class="k">prime_cost_%</span> = (food_cost + labor_all_in) / net_sales
+
+<span class="k">food_cost</span>    = opening_count + purchases
+               + transfers_in − transfers_out
+               − closing_count            <span class="c">-- Inventory</span>
+<span class="k">labor_all_in</span> = Σ punch_hours × rate        <span class="c">-- Toast punches</span>
+               + salaried + payroll_tax   <span class="c">-- Accounting</span>
+<span class="k">net_sales</span>    = Toast net, by business date</div></div>
+    <div><div class="lbl">Theoretical food cost, from recipes × items sold</div><div class="code2"><span class="k">unit_cost</span>(item)   = latest purchase at the store
+                    ÷ pack size          <span class="c">-- decided Oct 29</span>
+<span class="k">recipe_cost</span>(dish) = Σ portion × unit_cost
+<span class="k">theoretical</span>       = Σ qty_sold(dish, modifier)
+                    × recipe_cost       <span class="c">-- toast_item_sales</span>
+<span class="k">gap</span> = actual − theoretical
+    = waste + comps_voids + <span class="n">unexplained</span></div></div>
+  </div>
+  <div class="p5">
+    <div class="st5"><b>1 · Retrieve</b><span>Pull with fixed queries, no AI</span></div>
+    <div class="st5"><b>2 · Check complete</b><span>All days closed, invoices in, count done. If not: gray, stop.</span></div>
+    <div class="st5"><b>3 · Calculate</b><span>The formulas above, in SQL</span></div>
+    <div class="st5 ai"><b>4 · AI explains</b><span>Only the exceptions past your thresholds</span></div>
+    <div class="st5 hu"><b>5 · Person approves</b><span>Confirm, correct or escalate</span></div>
+    <div class="st5 wb"><b>6 · Learn</b><span>A confirmed cause becomes a rule <span class="pill pr">suggested</span></span></div>
+  </div>
+  <div class="src" style="margin-top:16px;font-size:19px"><b>Pipeline:</b> Jay's five stages, plus a sixth that Claude suggested (brain · retrieval-to-approval-pipeline-for-jmax-numbers…). Portions per sold item: <span class="mono">prep_inventory.menu_portions</span> (added Nov 13).</div>
+  </div>
+</section>
+
+<section class="slide" data-title="Engineering: owner role, agent and audit">
+  <span class="tag">Proposed</span>
+  <div class="kicker"><span class="num">16</span>Engineering · owner role, reporting agent, audit</div>
+  <h2>Owner access is a role, checked on every row.</h2>
+  <div class="eng3c">
+    <div class="card bt-blue"><h3>Owner role and RLS</h3><p><b>Company account:</b> full owner access, all stores, writes through posting functions. <b>Personal account</b> (your own Claude or ChatGPT): a restricted agent over MCP, read-only, no wages or server-level detail.</p>
+      <div class="code2"><span class="k">create policy</span> owner_read <span class="k">on</span> analytics.prime_cost
+  <span class="k">using</span> (jmax.has_role(<span class="s">'owner'</span>)
+     <span class="k">or</span> jmax.manages_store(store_id));</div></div>
+    <div class="card bt-purple"><h3>Reporting agent and MCP tools</h3><p>The agent acts with your token, never a service key, and sees only the tools your role grants.</p>
+      <div class="tools">
+        <div>get_prime_cost(store, week)<span class="pill pr">read</span></div>
+        <div>get_food_gap(store, period)<span class="pill pr">read</span></div>
+        <div>get_labor_by_hour(store, day)<span class="pill pr">read</span></div>
+        <div>get_sales_mix(store, period)<span class="pill pr">read</span></div>
+        <div>get_server_stats(store, shift)<span class="pill tb">GM+</span></div>
+        <div>set_threshold(kpi, band)<span class="pill ex">owner</span></div>
+        <div>create_task(role, note)<span class="pill tb">write</span></div>
+      </div></div>
+    <div class="card bt-green"><h3>Audit trail</h3><p>Append-only. Every change, approval and agent action records <b>who, when, old and new values, and why</b>.</p>
+      <div class="aud">
+        <div><b>set_threshold</b> labor_band 20–28 · jay · company</div>
+        <div><b>approve</b> price wings_10 · rudd · company</div>
+        <div><b>agent.read</b> get_food_gap brt · jay · personal</div>
+        <div><b>denied</b> get_server_stats · personal account</div>
+      </div></div>
+  </div>
+</section>
+
+<section class="slide" data-title="What exists versus what to build">
+  <span class="tag">Proposed</span>
+  <div class="kicker"><span class="num">17</span>What exists vs what to build</div>
+  <h2>Toast sales are in. The cost side is the build.</h2>
+  <div class="evb">
+    <div class="have">
+      <div class="label">Exists · in the repos</div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>Nightly Toast sync, all three stores</h3><p>Raw orders with checks, items, modifiers, voids, server and dining option</p></div></div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>Daily sales and product mix</h3><p>Net sales, discounts, refunds, tax, tips, voids; items and modifiers. Checked against Toast's reports</p></div></div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>Menus, jobs and employees from Toast</h3><p>Nightly; wages stay in GM-and-up tables</p></div></div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>Inventory: counts, invoices, transfers, waste</h3><p>Food cost report and close; menu portions per sold item</p></div></div>
+      <div class="row"><div class="ic ok">✓</div><div><h3>Brain MCP and the owner question screen spec</h3><p>Spec and offline tests local; hosted sign-in not proven</p></div></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="have">
+      <div class="label">To build</div>
+      <div class="row"><div class="ic tb">+</div><div><h3>Time punches in production, plus all-in labor</h3><p>Staging only today; salaried and taxes need Accounting</p></div></div>
+      <div class="row"><div class="ic tb">+</div><div><h3>Server stats, covers and table turns</h3><p>In the raw orders now; not pulled out yet</p></div></div>
+      <div class="row"><div class="ic tb">+</div><div><h3>Recipe costing and theoretical food cost</h3><p>Link menu items to recipes to purchases (I1)</p></div></div>
+      <div class="row"><div class="ic tb">+</div><div><h3>Intraday "live" pulls and Toast's sales projection</h3><p>Nightly today; the projection is still a screenshot</p></div></div>
+      <div class="row"><div class="ic pr">?</div><div><h3>Owner screens, alerts, digests, reporting agent</h3><p>Analytics views (M6), owner role kit, audit <span class="pill pr">proposed</span></p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="Open questions">
+  <span class="tag">Proposed</span>
+  <div class="kicker"><span class="num">18</span>Open questions</div>
+  <h2>Eight calls for Jay and Rudd.</h2>
+  <div class="dec q">
+    <div class="d"><div class="box"></div><p>Prime cost, food and labor bands for each concept: grill, pizza, Papa Leone's?<small>Targets · Jay · Rudd</small></p></div>
+    <div class="d"><div class="box"></div><p>Weekly review day: Monday or Tuesday? And keep Papa Leone's on a Thu–Wed week?<small>Cadence · Jay · Rudd</small></p></div>
+    <div class="d"><div class="box"></div><p>All-in labor: where do salaried pay and payroll taxes come from, Accounting or payroll?<small>Labor · Jay · Rudd · Jeff</small></p></div>
+    <div class="d"><div class="box"></div><p>Who sees server stats and tips: owners, GMs, FOH managers?<small>Access · Jay · Rudd</small></p></div>
+    <div class="d"><div class="box"></div><p>Is "live" every 15 minutes enough, and which alerts may interrupt you?<small>Alerts · Jay · Rudd</small></p></div>
+    <div class="d"><div class="box"></div><p>Who approves price changes and exceptions: GM for a store, owners for the group?<small>Approvals · Jay · Rudd</small></p></div>
+    <div class="d"><div class="box"></div><p>Require a reason in Toast for every void and comp, so the food gap splits cleanly?<small>Toast setup · Jay · Rudd</small></p></div>
+    <div class="d"><div class="box"></div><p>Pull Toast's sales projection through the API, or keep a daily screenshot?<small>Forecast · Jeff</small></p></div>
+  </div>
+</section>
+
+</main>
+<div id="chrome"><div class="brand"><b>JMax</b> · Ownership</div><div id="counter"><span>1</span> / 18</div></div>
+<div id="progress"></div>
+<button class="navbtn" id="prevBtn" aria-label="Previous slide">‹</button>
+<button class="navbtn" id="nextBtn" aria-label="Next slide">›</button>
+</div></div>
+<pre id="check-report" hidden></pre>
+
+<script>
+/* ============ 5. ENGINE JS ============ */
+(function(){
+  var stage=document.getElementById('stage');
+  var slides=[].slice.call(document.querySelectorAll('#deck > .slide'));
+  var counter=document.getElementById('counter'), progress=document.getElementById('progress');
+  var params=new URLSearchParams(location.search);
+  var cur=0, W=1920, H=1080;
+  if(params.has('render')||params.has('check')) document.body.classList.add('render');
+  function fit(){var s=Math.min(innerWidth/W,innerHeight/H);stage.style.transform='scale('+s+')';}
+  function go(n){
+    n=Math.max(0,Math.min(slides.length-1,n));
+    slides[cur].classList.remove('active'); cur=n; slides[cur].classList.add('active');
+    counter.innerHTML='<span>'+(cur+1)+'</span> / '+slides.length;
+    progress.style.width=((cur+1)/slides.length*100)+'%';
+    document.title=(slides[cur].dataset.title||'Slide')+' · JMax Ownership';
+    if(location.hash!=='#'+(cur+1)) history.replaceState(null,'','#'+(cur+1));
+    try{window.dispatchEvent(new CustomEvent('deck:change',{detail:{index:cur}}));}catch(e){}
+  }
+  function fromHash(){var n=parseInt((location.hash||'').slice(1),10);return isNaN(n)?0:n-1;}
+  addEventListener('resize',fit);
+  addEventListener('hashchange',function(){go(fromHash());});
+  addEventListener('keydown',function(e){
+    var k=e.key;
+    if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].indexOf(k)>-1){e.preventDefault();go(cur+1);}
+    else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(k)>-1){e.preventDefault();go(cur-1);}
+    else if(k==='Home'){go(0);} else if(k==='End'){go(slides.length-1);}
+  });
+  document.getElementById('prevBtn').addEventListener('click',function(e){e.stopPropagation();go(cur-1);});
+  document.getElementById('nextBtn').addEventListener('click',function(e){e.stopPropagation();go(cur+1);});
+  stage.addEventListener('click',function(e){
+    var r=stage.getBoundingClientRect(); (e.clientX-r.left)<r.width*0.3?go(cur-1):go(cur+1);
+  });
+  var tx=null;
+  addEventListener('touchstart',function(e){tx=e.touches[0].clientX;},{passive:true});
+  addEventListener('touchend',function(e){if(tx===null)return;var d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)go(cur+(d<0?1:-1));tx=null;});
+  slides.forEach(function(s){s.classList.remove('active');});
+  slides[0].classList.add('active'); fit(); go(fromHash());
+  window.Deck={go:function(n){go(n-1);},next:function(){go(cur+1);},prev:function(){go(cur-1);},count:slides.length};
+
+  /* ---- QA mode (?check): overflow / clipping / overlap / contrast report ---- */
+  if(params.has('check')){
+    stage.style.transform='none';
+    function lum(c){var m=c.match(/[\d.]+/g).map(Number);var a=[m[0],m[1],m[2]].map(function(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);});return .2126*a[0]+.7152*a[1]+.0722*a[2];}
+    function rgba(c){var m=(c.match(/[\d.]+/g)||[0,0,0,0]).map(Number);return {r:m[0],g:m[1],b:m[2],a:m.length>3?m[3]:1};}
+    function bgOf(el){var stack=[];while(el&&el!==document.documentElement){var c=rgba(getComputedStyle(el).backgroundColor);if(c.a>0)stack.push(c);if(c.a>=1)break;el=el.parentElement;}
+      var base={r:10,g:14,b:22};for(var i=stack.length-1;i>=0;i--){var s=stack[i];base={r:s.r*s.a+base.r*(1-s.a),g:s.g*s.a+base.g*(1-s.a),b:s.b*s.a+base.b*(1-s.a)};}return 'rgb('+base.r+','+base.g+','+base.b+')';}
+    var out=[];
+    slides.forEach(function(s,i){
+      s.classList.add('active');
+      var sr=s.getBoundingClientRect(), safeB=sr.top+H-80;
+      s.querySelectorAll('*').forEach(function(el){
+        var r=el.getBoundingClientRect(); if(!r.width||!r.height) return; if(el.classList.contains('starmap')) return;
+        if(el.closest('svg')&&el.tagName.toLowerCase()!=='svg') return;
+        if(r.right>sr.left+W+1||r.left<sr.left-1||r.top<sr.top-1) out.push((i+1)+' OUT-OF-SLIDE '+desc(el));
+        else if(r.bottom>safeB+1 && !el.classList.contains('tag')) out.push((i+1)+' INTO-FOOTER '+desc(el)+' bottom='+Math.round(r.bottom-sr.top));
+        var cs=getComputedStyle(el);
+        if(cs.overflow!=='visible' || /^(P|H1|H2|H3|LI|SPAN|DIV|EM|B)$/.test(el.tagName)){
+          if(el.scrollHeight>el.clientHeight+2&&el.clientHeight>0&&cs.display!=='inline') out.push((i+1)+' V-OVERFLOW '+desc(el)+' '+el.scrollHeight+'>'+el.clientHeight);
+          if(el.scrollWidth>el.clientWidth+2&&el.clientWidth>0&&cs.display!=='inline') out.push((i+1)+' H-OVERFLOW '+desc(el)+' '+el.scrollWidth+'>'+el.clientWidth);
+        }
+        var direct=[].some.call(el.childNodes,function(n){return n.nodeType===3&&n.textContent.trim();});
+        if(direct){var fg=rgba(cs.color),bg=bgOf(el);var L1=lum('rgb('+fg.r+','+fg.g+','+fg.b+')'),L2=lum(bg);var cr=(Math.max(L1,L2)+.05)/(Math.min(L1,L2)+.05);
+          var fs=parseFloat(cs.fontSize); if(cr<4.5) out.push((i+1)+' CONTRAST '+cr.toFixed(2)+' '+desc(el)); if(fs<16) out.push((i+1)+' SMALL-TEXT '+fs+'px '+desc(el));}
+      });
+      // overlap among positioned/card blocks that are siblings
+      var blocks=s.querySelectorAll('.card,.node,.st,.lrow,.pc,.d,.rrow,.callout,.tablet,.tag,h2,.kicker');
+      for(var a=0;a<blocks.length;a++)for(var b=a+1;b<blocks.length;b++){
+        var A=blocks[a],B=blocks[b]; if(A.contains(B)||B.contains(A)) continue;
+        var ra=A.getBoundingClientRect(), rb=B.getBoundingClientRect();
+        var ox=Math.min(ra.right,rb.right)-Math.max(ra.left,rb.left), oy=Math.min(ra.bottom,rb.bottom)-Math.max(ra.top,rb.top);
+        if(ox>2&&oy>2) out.push((i+1)+' OVERLAP '+desc(A)+' x '+desc(B));
+      }
+      if(i!==cur) s.classList.remove('active');
+    });
+    function desc(el){var t=(el.textContent||'').trim().replace(/\s+/g,' ').slice(0,40);return el.tagName.toLowerCase()+(el.className&&typeof el.className==='string'?'.'+el.className.split(' ').join('.'):'')+' "'+t+'"';}
+    var rep=document.getElementById('check-report'); rep.textContent='CHECK-BEGIN\n'+(out.join('\n')||'NO ISSUES')+'\nCHECK-END'; 
+  }
+})();
+</script>
+<script>
+
+/* ============ 6. STARMAP MODULE (reusable: deck title + future landing page) ============
+   JMaxStarmap.mount(canvas, {
+     width, height,            // logical canvas size (px)
+     region:{x,y,w,h},         // where the constellation lives; nodes use 0..1 coords inside it
+     nodes:[...], edges:[...], // optional overrides (defaults = JMax system map)
+     period:8,                 // seconds per seamless loop
+     isActive:()=>bool,        // return false to pause (e.g. slide hidden)
+     dimRect:{x,y,w,h}         // optional area where background stars are dimmed (behind text)
+   }) -> { start(), stop(), drawAt(t), refresh() }
+   URL ?frame=<sec> draws one static frame (QA renders). prefers-reduced-motion => static frame. */
+(function(){
+  var C={blue:'#5B97EE',blueHi:'#9CC2FF',brown:'#D08A57',green:'#68B583',purple:'#A88EF3',white:'#EAF0F8',muted:'#A3AEC3',dim:'#7F8BA3'};
+  var DEFAULT_NODES=[
+    {id:'kb',x:1.015,y:-0.014,r:8,c:'#C7B6FF',label:'Knowledge Base',sub:'jmax-knowledge',lp:'t'},
+    {id:'brain',x:0.900,y:0.131,r:11,c:C.purple,label:'Brain',sub:'SOPs · policies · rules',lp:'b'},
+    {id:'lobe',x:0.700,y:0.050,r:7,c:'#C7B6FF',label:'Employee Lobe',sub:'approved, by role',lp:'t'},
+    {id:'mcp',x:0.579,y:0.300,r:10,c:C.blueHi,label:'MCP tool server',sub:'role kits · permissions',lp:'l'},
+    {id:'agents',x:0.379,y:0.500,r:10,c:C.blue,label:'Agents',sub:'Claude',lp:'tl'},
+    {id:'haiku',parent:'agents',ang:57,dist:74,x:0,y:0,r:5,c:C.blue,label:'Haiku',lp:'b',small:1},
+    {id:'sonnet',parent:'agents',ang:14,dist:84,x:0,y:0,r:5,c:C.purple,label:'Sonnet',lp:'r',small:1},
+    {id:'screen',x:0.171,y:0.700,r:9,c:C.blue,label:'Employee Screen',sub:'chat · voice · cards',lp:'r'},
+    {id:'cook',x:0.465,y:0.968,r:4.5,c:C.brown,label:'Line cook',lp:'r',small:1},
+    {id:'prep',x:0.351,y:1.068,r:4.5,c:C.green,label:'Prep',lp:'b',small:1},
+    {id:'dish',x:0.210,y:1.114,r:4.5,c:C.purple,label:'Dishwasher',lp:'b',small:1},
+    {id:'host',x:0.064,y:1.100,r:4.5,c:C.blue,label:'Host',lp:'b',small:1},
+    {id:'foh',x:-0.067,y:1.028,r:4.5,c:C.green,label:'FOH manager',lp:'l',small:1},
+    {id:'gm',x:-0.163,y:0.908,r:4.5,c:C.brown,label:'GM',lp:'l',small:1},
+    {id:'wadmin',x:-0.050,y:0.589,r:4.5,c:C.purple,label:'Admin',lp:'l',small:1},
+    {id:'woffice',x:0.014,y:0.497,r:4.5,c:C.blue,label:'Office',lp:'l',small:1},
+    {id:'wowner',x:0.108,y:0.444,r:4.5,c:C.blueHi,label:'Owner',lp:'t',small:1},
+    {id:'inv',x:0.921,y:0.450,r:9,c:C.brown,label:'Inventory',sub:'food & stock',lp:'r'},
+    {id:'cs',x:0.700,y:0.700,r:9,c:C.green,label:'Companion & Scheduling',sub:'shifts, tasks, SOPs',lp:'b'},
+    {id:'acct',x:0.950,y:0.781,r:8,c:C.blue,label:'Accounting',sub:'the books',lp:'b'}
+  ];
+  var DEFAULT_GROUPS=[
+    {x:0.564,y:1.076,text:'EMPLOYEES',c:C.dim},
+    {x:0.115,y:0.368,text:'WORKSPACE EMPLOYEES',c:C.dim},
+    {x:.86,y:1.0,text:'DATA HOMES',c:C.dim}
+  ];
+  // f = forward sparks per loop, b = return sparks per loop (integers keep the loop seamless)
+  var DEFAULT_EDGES=[
+    {a:'cook',b:'screen',f:1,b2:1},{a:'prep',b:'screen',f:1,b2:1},{a:'dish',b:'screen',f:1,b2:1},{a:'host',b:'screen',f:1,b2:1},{a:'foh',b:'screen',f:1,b2:1},{a:'gm',b:'screen',f:1,b2:1},
+    {a:'wadmin',b:'screen',f:1,b2:1},{a:'woffice',b:'screen',f:1,b2:1},{a:'wowner',b:'screen',f:1,b2:1},
+    {a:'screen',b:'agents',f:2,b2:1},{a:'agents',b:'haiku',f:1,b2:1},{a:'agents',b:'sonnet',f:1,b2:1},
+    {a:'agents',b:'mcp',f:2,b2:1},{a:'mcp',b:'lobe',f:1,b2:1},{a:'lobe',b:'brain',f:0,b2:1,faint:1},{a:'mcp',b:'brain',f:1,b2:1},{a:'kb',b:'brain',f:1,b2:0},
+    {a:'mcp',b:'inv',f:2,b2:1},{a:'mcp',b:'cs',f:2,b2:1},{a:'inv',b:'acct',f:1,b2:0}
+  ];
+  function rnd(seed){return function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};}
+  function hexA(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
+  var TAU=Math.PI*2;
+
+  function mount(canvas,o){
+    o=o||{};
+    var W=o.width||1920,H=o.height||1080,R=o.region||{x:0,y:0,w:W,h:H},P=o.period||8;
+    var nodes=o.nodes||DEFAULT_NODES,edges=o.edges||DEFAULT_EDGES,groups=o.groups||DEFAULT_GROUPS;
+    var isActive=o.isActive||function(){return true;},dim=o.dimRect;
+    var dpr=Math.min(window.devicePixelRatio||1,2),ctx=canvas.getContext('2d');
+    function size(){var sc=(canvas.getBoundingClientRect().width/W)||1;var k=Math.min(2.5,Math.max(1,dpr*sc));canvas.width=W*k;canvas.height=H*k;ctx.setTransform(k,0,0,k,0,0);}
+    size();
+    var byId={};nodes.forEach(function(n,i){n.i=i;byId[n.id]=n;});
+    var rand=rnd(7),stars=[];
+    for(var i=0;i<230;i++){stars.push({x:rand()*W,y:rand()*H,r:rand()*1.3+.3,a:rand()*.5+.15,k:1+Math.floor(rand()*3),p:rand()*TAU,d:rand()*.8+.2});}
+    function pos(n,t){ // gentle bob, integer harmonics -> seamless; satellites (parent/ang/dist) sway around their parent
+      var ph=n.i*1.7;
+      if(n.parent){var q=pos(byId[n.parent],t),a=(n.ang+8*Math.sin(TAU*t/P+ph))*Math.PI/180;return {x:q.x+Math.cos(a)*n.dist,y:q.y+Math.sin(a)*n.dist};}
+      return {x:R.x+n.x*R.w+Math.sin(TAU*t/P+ph)*3,y:R.y+n.y*R.h+Math.cos(TAU*t/P+ph)*3};}
+    function drawAt(t){
+      ctx.clearRect(0,0,W,H);
+      // starfield with slow circular drift (parallax by depth d)
+      var dx=Math.sin(TAU*t/P)*6,dy=Math.cos(TAU*t/P)*4;
+      for(var i=0;i<stars.length;i++){var s=stars[i];var x=s.x+dx*s.d,y=s.y+dy*s.d;
+        var a=s.a*(.55+.45*Math.sin(TAU*s.k*t/P+s.p));
+        if(dim&&x>dim.x&&x<dim.x+dim.w&&y>dim.y&&y<dim.y+dim.h)a*=.3;
+        ctx.fillStyle='rgba(220,230,255,'+a.toFixed(3)+')';ctx.beginPath();ctx.arc(x,y,s.r,0,TAU);ctx.fill();}
+      var pts=nodes.map(function(n){return pos(n,t);});
+      // constellation lines
+      ctx.lineWidth=1.4;
+      edges.forEach(function(e){var A=pts[byId[e.a].i],B=pts[byId[e.b].i];
+        ctx.strokeStyle=e.faint?'rgba(168,142,243,.22)':'rgba(156,194,255,.20)';ctx.setLineDash(e.faint?[4,6]:[]);
+        ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke();});
+      ctx.setLineDash([]);
+      // sparks
+      ctx.globalCompositeOperation='lighter';
+      edges.forEach(function(e,ei){var na=byId[e.a],nb=byId[e.b],A=pts[na.i],B=pts[nb.i];
+        spark(A,B,e.f,ei*.137,nb.c===C.purple?C.purple:C.blueHi,1);
+        spark(B,A,e.b2||0,ei*.137+.5,'#FFD8A8',.75);});
+      ctx.globalCompositeOperation='source-over';
+      function spark(A,B,count,off,col,str){
+        for(var k=0;k<count;k++){var u=((t/P)+off+k/count)%1; if(u<0)u+=1;
+          var fade=Math.min(1,u*8,(1-u)*8)*str;
+          for(var j=6;j>=0;j--){var v=u-j*.018;if(v<0)continue;
+            var x=A.x+(B.x-A.x)*v,y=A.y+(B.y-A.y)*v,rr=(j?2.2-j*.25:3.2);
+            ctx.fillStyle=hexA(col,(j?.35*(1-j/7):1)*fade);ctx.beginPath();ctx.arc(x,y,Math.max(.6,rr),0,TAU);ctx.fill();}
+          var hx=A.x+(B.x-A.x)*u,hy=A.y+(B.y-A.y)*u,g=ctx.createRadialGradient(hx,hy,0,hx,hy,14);
+          g.addColorStop(0,hexA(col,.55*fade));g.addColorStop(1,hexA(col,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(hx,hy,14,0,TAU);ctx.fill();}
+      }
+      // glowing stars
+      nodes.forEach(function(n){var p=pts[n.i],tw=1+.12*Math.sin(TAU*2*t/P+n.i);
+        var gr=n.r*(n.small?4:5)*tw,g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,gr);
+        g.addColorStop(0,hexA(n.c,.55));g.addColorStop(.35,hexA(n.c,.18));g.addColorStop(1,hexA(n.c,0));
+        ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,gr,0,TAU);ctx.fill();
+        ctx.fillStyle=n.c;ctx.beginPath();ctx.arc(p.x,p.y,n.r*.62,0,TAU);ctx.fill();
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,n.r*.32,0,TAU);ctx.fill();
+        if(!n.small){ctx.strokeStyle=hexA('#ffffff',.5);ctx.lineWidth=1;ctx.beginPath();
+          ctx.moveTo(p.x-n.r*1.6*tw,p.y);ctx.lineTo(p.x+n.r*1.6*tw,p.y);ctx.moveTo(p.x,p.y-n.r*1.6*tw);ctx.lineTo(p.x,p.y+n.r*1.6*tw);ctx.stroke();}
+        label(n,p);});
+      groups.forEach(function(g){ctx.font='700 16px Inter,"Segoe UI",Arial,sans-serif';ctx.fillStyle=g.c;ctx.textAlign='center';ctx.textBaseline='middle';
+        if(ctx.letterSpacing!==undefined)ctx.letterSpacing='3px';ctx.fillText(g.text,R.x+g.x*R.w,R.y+g.y*R.h);if(ctx.letterSpacing!==undefined)ctx.letterSpacing='0px';});
+    }
+    function label(n,p){
+      var big=n.small?'600 17px':'700 21px',gap=n.r*1.9+8,lx=p.x,ly=p.y,al='center',subY=22;
+      if(n.lp==='b'){ly=p.y+gap+6;}else if(n.lp==='t'){ly=p.y-gap-(n.sub?22:4);}else if(n.lp==='tl'){lx=p.x-gap*.4;al='right';ly=p.y-gap-(n.sub?26:6);}else if(n.lp==='l'){lx=p.x-gap;al='right';ly=p.y-(n.sub?9:0);}else{lx=p.x+gap;al='left';ly=p.y-(n.sub?9:0);}
+      ctx.textAlign=al;ctx.textBaseline='middle';ctx.shadowColor='rgba(5,7,11,.95)';ctx.shadowBlur=8;
+      ctx.font=big+' Inter,"Segoe UI",Arial,sans-serif';ctx.fillStyle=n.small?C.muted:C.white;ctx.fillText(n.label,lx,ly);
+      if(n.sub){ctx.font='500 16px Inter,"Segoe UI",Arial,sans-serif';ctx.fillStyle=C.muted;ctx.fillText(n.sub,lx,ly+subY);}
+      ctx.shadowBlur=0;
+    }
+    var raf=0,t0=performance.now(),tAcc=0,running=false;
+    var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var fixed=new URLSearchParams(location.search).get('frame');
+    function loop(now){if(!running)return;if(!isActive()){stop();return;}tAcc+=(now-t0)/1000;t0=now;drawAt(tAcc%P);raf=requestAnimationFrame(loop);}
+    function start(){if(fixed!==null){drawAt(parseFloat(fixed)%P);return;}if(reduce){drawAt(P*.3);return;}
+      if(running||!isActive())return;running=true;t0=performance.now();raf=requestAnimationFrame(loop);}
+    function stop(){running=false;cancelAnimationFrame(raf);}
+    function refresh(){isActive()?start():stop();}
+    document.addEventListener('visibilitychange',refresh);
+    window.addEventListener('deck:change',refresh);
+    window.addEventListener('resize',function(){size();drawAt(tAcc%P);});
+    drawAt(fixed!==null?parseFloat(fixed)%P:P*.3); start();
+    return {start:start,stop:stop,drawAt:drawAt,refresh:refresh,period:P,isRunning:function(){return running;}};
+  }
+  window.JMaxStarmap={mount:mount,defaults:{nodes:DEFAULT_NODES,edges:DEFAULT_EDGES,groups:DEFAULT_GROUPS,colors:C}};
+})();
+
+/* mount on the title slide: ownership constellation */
+(function(){
+  var cv=document.getElementById('title-starmap'); if(!cv||!window.JMaxStarmap) return;
+  var C=JMaxStarmap.defaults.colors, slide=cv.closest('.slide');
+  var nodes=[
+    {id:'toast',x:0.98,y:0.02,r:9,c:C.brown,label:'Toast POS',sub:'sales · checks · servers',lp:'r'},
+    {id:'inv',x:1.02,y:0.30,r:8,c:C.green,label:'Inventory',sub:'food cost',lp:'r'},
+    {id:'sch',x:0.98,y:0.58,r:8,c:C.green,label:'Scheduling',sub:'labor',lp:'r'},
+    {id:'acct',x:0.86,y:0.88,r:8,c:'#C7B6FF',label:'Accounting',sub:'the books',lp:'b'},
+    {id:'db',x:0.72,y:0.36,r:9,c:C.blue,label:'Supabase + RLS',lp:'t'},
+    {id:'brain',x:0.46,y:0.04,r:9,c:C.purple,label:'Brain',sub:'definitions',lp:'t'},
+    {id:'agent',x:0.46,y:0.50,r:11,c:C.purple,label:'Owner agent',sub:'asks · explains',lp:'tl'},
+    {id:'dig',x:0.56,y:0.80,r:6,c:C.brown,label:'Alerts & digests',lp:'b',small:1},
+    {id:'screens',x:0.16,y:0.70,r:10,c:C.blueHi,label:'Owner screens',sub:'phone · tablet · desktop',lp:'r'},
+    {id:'jay',x:0.04,y:1.06,r:4.5,c:C.blue,label:'Jay',lp:'b',small:1},
+    {id:'rudd',x:0.24,y:1.10,r:4.5,c:C.brown,label:'Rudd',lp:'b',small:1}
+  ];
+  var edges=[
+    {a:'toast',b:'db',f:2,b2:0},{a:'inv',b:'db',f:1,b2:0},{a:'sch',b:'db',f:1,b2:0},{a:'acct',b:'db',f:1,b2:0},
+    {a:'db',b:'agent',f:2,b2:1},{a:'brain',b:'agent',f:1,b2:1},{a:'agent',b:'screens',f:2,b2:1},
+    {a:'db',b:'dig',f:1,b2:0},{a:'dig',b:'screens',f:1,b2:0},
+    {a:'jay',b:'screens',f:1,b2:1},{a:'rudd',b:'screens',f:1,b2:1}
+  ];
+  var groups=[{x:1.0,y:-0.10,text:'SOURCES',c:C.dim},{x:0.14,y:1.24,text:'OWNERS',c:C.dim}];
+  window.titleStarmap=JMaxStarmap.mount(cv,{width:1920,height:1080,region:{x:1000,y:150,w:720,h:700},period:8,
+    nodes:nodes,edges:edges,groups:groups,dimRect:{x:0,y:150,w:1000,h:760},
+    isActive:function(){return slide.classList.contains('active')&&!document.hidden;}});
+})();
+</script>
+</body>
+</html>
